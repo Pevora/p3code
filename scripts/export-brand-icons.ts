@@ -44,12 +44,9 @@ const decodeIconComposerVersion = Schema.decodeUnknownEffect(
 type IconPlatform = "iOS";
 
 interface VariantOutputs {
-  readonly ios: string;
   readonly macos: string;
   readonly universal: string;
   readonly appleTouch: string;
-  readonly webIcon192: string;
-  readonly webIcon512: string;
   readonly favicon16: string;
   readonly favicon32: string;
   readonly faviconIco: string;
@@ -209,12 +206,9 @@ const ICON_VARIANTS = [
     label: "development",
     source: BRAND_ASSET_PATHS.developmentIconComposerProject,
     outputs: {
-      ios: BRAND_ASSET_PATHS.developmentIosIconPng,
       macos: BRAND_ASSET_PATHS.developmentDesktopIconPng,
       universal: BRAND_ASSET_PATHS.developmentUniversalIconPng,
       appleTouch: BRAND_ASSET_PATHS.developmentWebAppleTouchIconPng,
-      webIcon192: BRAND_ASSET_PATHS.developmentWebIcon192Png,
-      webIcon512: BRAND_ASSET_PATHS.developmentWebIcon512Png,
       favicon16: BRAND_ASSET_PATHS.developmentWebFavicon16Png,
       favicon32: BRAND_ASSET_PATHS.developmentWebFavicon32Png,
       faviconIco: BRAND_ASSET_PATHS.developmentWebFaviconIco,
@@ -225,12 +219,9 @@ const ICON_VARIANTS = [
     label: "preview",
     source: BRAND_ASSET_PATHS.nightlyIconComposerProject,
     outputs: {
-      ios: BRAND_ASSET_PATHS.nightlyIosIconPng,
       macos: BRAND_ASSET_PATHS.nightlyMacIconPng,
       universal: BRAND_ASSET_PATHS.nightlyLinuxIconPng,
       appleTouch: BRAND_ASSET_PATHS.nightlyWebAppleTouchIconPng,
-      webIcon192: BRAND_ASSET_PATHS.nightlyWebIcon192Png,
-      webIcon512: BRAND_ASSET_PATHS.nightlyWebIcon512Png,
       favicon16: BRAND_ASSET_PATHS.nightlyWebFavicon16Png,
       favicon32: BRAND_ASSET_PATHS.nightlyWebFavicon32Png,
       faviconIco: BRAND_ASSET_PATHS.nightlyWebFaviconIco,
@@ -241,12 +232,9 @@ const ICON_VARIANTS = [
     label: "production",
     source: BRAND_ASSET_PATHS.productionIconComposerProject,
     outputs: {
-      ios: BRAND_ASSET_PATHS.productionIosIconPng,
       macos: BRAND_ASSET_PATHS.productionMacIconPng,
       universal: BRAND_ASSET_PATHS.productionLinuxIconPng,
       appleTouch: BRAND_ASSET_PATHS.productionWebAppleTouchIconPng,
-      webIcon192: BRAND_ASSET_PATHS.productionWebIcon192Png,
-      webIcon512: BRAND_ASSET_PATHS.productionWebIcon512Png,
       favicon16: BRAND_ASSET_PATHS.productionWebFavicon16Png,
       favicon32: BRAND_ASSET_PATHS.productionWebFavicon32Png,
       faviconIco: BRAND_ASSET_PATHS.productionWebFaviconIco,
@@ -585,7 +573,6 @@ const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
     return contents;
   });
 
-  const ios = yield* render("iOS", 1024);
   const icoRenditions = yield* Effect.forEach(
     WINDOWS_ICON_SIZES,
     (size) => render("iOS", size).pipe(Effect.map((contents) => ({ size, contents }))),
@@ -597,11 +584,8 @@ const renderVariant = Effect.fn("iconExport.renderVariant")(function* (
   });
 
   return new Map<string, Buffer>([
-    [variant.outputs.ios, ios],
-    [variant.outputs.universal, ios],
+    [variant.outputs.universal, yield* render("iOS", 1024)],
     [variant.outputs.appleTouch, yield* render("iOS", 180)],
-    [variant.outputs.webIcon192, yield* render("iOS", 192)],
-    [variant.outputs.webIcon512, yield* render("iOS", 512)],
     [variant.outputs.favicon16, yield* render("iOS", 16)],
     [variant.outputs.favicon32, yield* render("iOS", 32)],
     [variant.outputs.faviconIco, ico],

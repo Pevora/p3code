@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/Pevora/p3code">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
+    <img src="./assets/prod/t3-black-web-apple-touch-180.png" width="80" height="80" alt="T3 Code logo" />
   </a>
 </p>
 
