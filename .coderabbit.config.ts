@@ -26,9 +26,9 @@ const DOC_RULES = [
   {
     files: "docs/internals/04_environment-auth.md",
     applyTo:
-      "{apps/server/src/auth,apps/server/src/mcp,apps/server/src/guest,apps/server/src/assets,apps/server/src/workspace}/**/*.ts",
+      "{apps/server/src/auth,apps/server/src/mcp,apps/server/src/assets,apps/server/src/workspace}/**/*.ts",
     instructions:
-      "Hold auth, MCP, guest link, and filesystem boundary changes to docs/internals/04_environment-auth.md.",
+      "Hold auth, MCP, and filesystem boundary changes to docs/internals/04_environment-auth.md.",
   },
   {
     files: "docs/internals/05_remote.md",
@@ -38,21 +38,16 @@ const DOC_RULES = [
       "Hold remote route, peer link, SSH, and preview tunnel changes to docs/internals/05_remote.md.",
   },
   {
-    files: "docs/internals/06_t3-connect.md",
-    applyTo: "{infra/relay/src,apps/server/src/cloud}/**/*.ts",
-    instructions: "Hold relay and T3 Connect changes to docs/internals/06_t3-connect.md.",
-  },
-  {
     files: "SECURITY.md",
     applyTo:
-      "{apps/server/src/auth,apps/server/src/mcp,apps/server/src/guest,apps/server/src/assets,apps/server/src/peer,apps/server/src/cloud,apps/server/src/policy,infra/relay/src}/**/*.ts",
+      "{apps/server/src/auth,apps/server/src/mcp,apps/server/src/assets,apps/server/src/peer,apps/server/src/policy}/**/*.ts",
     instructions:
       "Check security boundary changes against the trust model and real-finding criteria in SECURITY.md.",
   },
   {
     files: "docs/internals/07_server-updates.md",
     applyTo:
-      "apps/server/src/{serviceLauncher.ts,desktopUpdate/**,cloud/serviceSelectionLock.ts,orchestration-v2/ProviderRuntimeRecoveryService.ts,orchestration-v2/RestartContinuation.ts}",
+      "apps/server/src/{serviceLauncher.ts,desktopUpdate/**,serviceSelectionLock.ts,orchestration-v2/ProviderRuntimeRecoveryService.ts,orchestration-v2/RestartContinuation.ts}",
     instructions:
       "Hold update, rollback, and restart-recovery changes to docs/internals/07_server-updates.md.",
   },
@@ -81,13 +76,6 @@ const DOC_RULES = [
       "Hold user-facing copy and translations to the rules in docs/internals/14_i18n.md.",
   },
   {
-    files: "docs/internals/15_testing.md",
-    applyTo: "{apps,packages,infra}/**/*.{ts,tsx}",
-    path: "**/*.test.*",
-    instructions:
-      "Hold changed tests to the rules in docs/internals/15_testing.md. Request tests only as those rules allow.",
-  },
-  {
     files: "docs/internals/16_performance-regressions.md",
     applyTo: "{apps/server/src/orchestration-v2,apps/server/integration}/**/*.{ts,tsx}",
     instructions:
@@ -104,7 +92,7 @@ const DOC_RULES = [
     applyTo:
       "{apps/web/src,apps/desktop/src,packages/client-runtime/src,packages/contracts/src}/**/*.{ts,tsx}",
     instructions:
-      "Hold client and contract changes to docs/internals/18_client-parity.md: a new feature ships in the browser and the desktop app in the same PR; a change to an existing feature reaches every client that has it, unless the PR's Surfaces section names a reason that page lists (never a follow-up, 'deferred', 'later' or 'separate PR'); shared non-rendering logic lives in packages/client-runtime; user-triggered capabilities reach an MCP tool.",
+      "Hold client and contract changes to docs/internals/18_client-parity.md: a change works in the desktop app against local and remote environments and does not break the UI in a dev browser; shared non-rendering logic lives in packages/client-runtime; user-triggered capabilities reach an MCP tool.",
   },
   {
     files: "AGENTS.md",
@@ -129,7 +117,7 @@ export default defineConfig((ctx) => ({
     },
     path_filters: ["!.repos/**"],
     path_instructions: DOC_RULES.map((rule) => ({
-      path: "path" in rule ? rule.path : rule.applyTo,
+      path: rule.applyTo,
       instructions: rule.instructions,
     })),
   },

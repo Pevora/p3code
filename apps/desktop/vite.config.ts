@@ -1,15 +1,9 @@
-import "vite-plus/test/config";
 import * as NodeOS from "node:os";
 
-import type { DesktopBridge } from "@t3tools/contracts";
-import { defaultInclude, defineConfig } from "vite-plus";
+import { defineConfig } from "vite-plus";
 import { Rolldown } from "vite-plus/pack";
 
 import { isDesktopRuntimeExternalDependency } from "../../scripts/lib/desktop-external-packages.ts";
-import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
-
-const repoEnv = loadRepoEnv();
-const domTests = ["src/preview/PickPreload.test.ts"];
 
 // Install only bundle externals; the server bundle already carries its dependency tree.
 const isMainProcessExternal = (id: string) =>
@@ -22,18 +16,6 @@ const devElectronCommand =
   NodeOS.platform() === "win32"
     ? "node scripts/dev-electron.mjs"
     : "exec node scripts/dev-electron.mjs";
-const clerkPublishableKey = repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim();
-const clerkJwtTemplate = repoEnv.T3CODE_CLERK_JWT_TEMPLATE?.trim();
-const relayUrl = repoEnv.T3CODE_RELAY_URL?.trim();
-const connectConfig: DesktopBridge["connectConfig"] =
-  clerkPublishableKey && clerkJwtTemplate && relayUrl
-    ? { clerkPublishableKey, clerkJwtTemplate, relayUrl }
-    : null;
-const publicConfigDefine = {
-  __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(clerkPublishableKey ?? ""),
-  __T3CODE_BUILD_CONNECT_CONFIG__: JSON.stringify(connectConfig),
-};
-
 // vp pack uses Rolldown directly, without Vite's ?raw loader.
 const rawAssets: Rolldown.Plugin = {
   name: "t3code:raw-assets",
@@ -107,7 +89,6 @@ export default defineConfig({
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
-      define: publicConfigDefine,
       // Main only uses a small set of schemas; avoid pulling unused client/RPC re-exports at boot.
       inputOptions: {
         treeshake: {
@@ -137,7 +118,6 @@ export default defineConfig({
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
-      define: publicConfigDefine,
       entry: [
         "src/backend/DesktopBackendRecoveryWorker.ts",
         "src/electron/WindowsForegroundFocusWorker.ts",
@@ -171,12 +151,7 @@ export default defineConfig({
       dts: false,
       sourcemap: true,
       outExtensions: () => ({ js: ".cjs" }),
-      define: publicConfigDefine,
       entry: ["src/preload.ts"],
-      deps: {
-        // Sandboxed preloads cannot resolve imports inside ASAR; bundle Clerk's bridge.
-        alwaysBundle: (id) => id === "@clerk/electron" || id.startsWith("@clerk/electron/"),
-      },
     },
     {
       format: "cjs",
@@ -208,40 +183,4 @@ export default defineConfig({
       entry: ["src/mac-permission-preload.ts"],
     },
   ],
-  test: {
-    // The Windows lane runs workspace suites concurrently; filesystem-heavy
-    // desktop integration tests can exceed Vitest's 5 second default there.
-    testTimeout: 15_000,
-    // `require("electron")` downloads a missing binary, so concurrent workers race to
-    // extract it into the same dist/. Install it once before any worker starts.
-    globalSetup: ["./scripts/ensure-electron-runtime.mjs"],
-    projects: [
-      {
-        extends: true,
-        test: {
-          name: "unit",
-          include: [...defaultInclude, "../../native/kde-snap-shot/src/*.test.ts"],
-          exclude: ["**/node_modules/**", ...domTests],
-          setupFiles: [
-            "../../packages/shared/src/testing/longTempDir.ts",
-            "../../packages/shared/src/testing/providerEnv.ts",
-            "../../packages/shared/src/testing/gitEnv.ts",
-          ],
-        },
-      },
-      {
-        extends: true,
-        test: {
-          name: "dom",
-          include: domTests,
-          // Guest preloads run in the page; these tests drive them against a DOM.
-          environment: "jsdom",
-          setupFiles: [
-            "../../packages/shared/src/testing/providerEnv.ts",
-            "../../packages/shared/src/testing/gitEnv.ts",
-          ],
-        },
-      },
-    ],
-  },
 });

@@ -82,7 +82,6 @@ import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
 import { subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
-import { PevoraIcon } from "../PevoraIcon";
 
 export type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 
@@ -179,7 +178,7 @@ export function V2LifecycleRow(props: {
     return (
       <WorkLogRow
         data-v2-item-type={item.type}
-        icon={<PevoraIcon className="size-4" aria-hidden />}
+        icon={<MessageSquareIcon className="size-4" aria-hidden />}
         label={
           item.title ? (
             <T>
@@ -611,7 +610,7 @@ function SubagentTimelineLink(props: {
             {showDetail ? (
               <span
                 dir="auto"
-                className="truncate text-xs font-normal text-muted-foreground/60 max-sm:hidden"
+                className="truncate text-xs font-normal text-muted-foreground max-sm:hidden"
               >
                 {detail}
               </span>
@@ -619,14 +618,14 @@ function SubagentTimelineLink(props: {
           </span>
           <span
             className={cn(
-              "shrink-0 text-xs font-normal text-muted-foreground/70",
+              "shrink-0 text-xs font-normal text-muted-foreground",
               failed && "text-destructive-foreground",
             )}
           >
             {open && action ? action : statusLabel}
           </span>
           {timing.startedAt ? (
-            <span className="min-w-8 shrink-0 text-end text-xs font-normal text-muted-foreground/70 tabular-nums">
+            <span className="min-w-8 shrink-0 text-end text-xs font-normal text-muted-foreground tabular-nums">
               <AgentElapsed agent={timing} compact />
             </span>
           ) : null}

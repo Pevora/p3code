@@ -665,7 +665,7 @@ function QueuedMessage(props: {
   return (
     <>
       {attribution === "t3code" ? (
-        <p className="me-1 text-2xs text-muted-foreground/70">
+        <p className="me-1 text-2xs text-muted-foreground">
           <T>Sent by P3 Code</T>
         </p>
       ) : null}

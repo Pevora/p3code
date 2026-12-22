@@ -342,9 +342,9 @@ function scheduledTaskSummary(task: ScheduledTask, mayRun: boolean): Orchestrato
         ? "running"
         : task.lastRunStatus,
     ...(task.lastRunQueued ? { lastRunQueued: true } : {}),
-    ...(task.webhook?.url == null || !mayRun || task.blockedByPolicy !== undefined
+    ...(task.webhook === undefined || !mayRun || task.blockedByPolicy !== undefined
       ? {}
-      : { webhookUrl: task.webhook.url }),
+      : { webhookPath: task.webhook.path }),
     ...(task.webhook === undefined
       ? {}
       : { webhookSignature: task.webhook.hasSecret ? "set" : "none" }),

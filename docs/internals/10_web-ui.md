@@ -159,7 +159,6 @@ before the hook, or the helper is inlined. A `use*` helper that calls no hook is
 plain function and caches nothing, so a derived-value helper reads its source hook itself instead
 of taking the value as an argument. `t3code/no-hookless-use-function` rejects a `use*` function
 that calls no hook. Lint misses some bailouts, notably `try` with `finally` and
-`throw` inside `try`, so [`reactCompilerCoverage.test.ts`](../../apps/web/src/reactCompilerCoverage.test.ts)
-compiles every file and fails on any skip. Async handlers rarely need `try`: an
+`throw` inside `try`, and nothing else reports them. Async handlers rarely need `try`: an
 atom command settles into a result, so cleanup can follow the `await`. `useStableCallback` still
 marks handlers that leave a large component, as described above.

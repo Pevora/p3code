@@ -40,7 +40,7 @@ const FileReadCodeChunk = memo(function FileReadCodeChunk({
             {lineStart !== null ? (
               <span
                 aria-hidden
-                className={cn(fileToolResultLineNumberClassName, "text-muted-foreground/80")}
+                className={cn(fileToolResultLineNumberClassName, "text-muted-foreground")}
               >
                 {lineStart + line}
               </span>

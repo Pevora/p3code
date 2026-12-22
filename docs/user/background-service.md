@@ -22,9 +22,7 @@ Install the `p3` CLI first ([Command line](./install.md#command-line)), then run
 
 ## Local network access
 
-With T3 Connect on, your signed-in desktop app connect directly over your LAN or Tailscale when they can reach the host there, and through T3 Connect otherwise. There is nothing to turn on. Direct connections use plain HTTP, so on a network you don't trust, add `T3CODE_HOST=127.0.0.1` to `service.env` to keep every connection inside T3 Connect. Hosted `app.t3.codes` always uses T3 Connect.
-
-To pair devices over your LAN or tailnet without T3 Connect, run `p3 up --lan` (sets `T3CODE_LAN=true` in `service.env`), or `p3 up --no-lan` to stop. `T3CODE_HOST` overrides `T3CODE_LAN`.
+To let desktop apps on your LAN or tailnet connect, run `p3 up --lan` (sets `T3CODE_LAN=true` in `service.env`), or `p3 up --no-lan` to stop. `T3CODE_HOST` overrides `T3CODE_LAN`. Direct connections use plain HTTP, so on a network you don't trust, use [Tailscale HTTPS](./remote-access.md#tailscale-https) or SSH instead.
 
 ## Configure the service environment
 
@@ -44,8 +42,6 @@ T3CODE_HOST=127.0.0.1
 - **macOS**: Starts at login, stops at logout. Keep the Mac logged in and awake for unattended access. If agents can't read Desktop/Documents/Downloads, grant Full Disk Access to the `p3` path in `~/Library/LaunchAgents/com.pevora.p3code.service.plist`. That path stays the same across updates, so the grant carries over; a service installed by an older version moves to it on its next update and needs the grant once more.
 - **Windows**: Runs windowless via Task Scheduler (`p3code-<domain>-<user>`) while signed in and auto-restarts on exit. Lock the screen instead of signing out for unattended access.
 
-> Note: Signing out of T3 Connect does not stop or uninstall the background service.
-
 ## Keep the server responsive under memory pressure (Linux)
 
 On Linux, agents run at lower priority than the server, but heavy memory use can still trigger the OOM killer. Run as your normal user:
@@ -56,8 +52,7 @@ p3 service protect
 
 It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `p3 service restart` for OOM-killer protection to take effect, or `p3 service protect --undo` to remove it.
 
-When the host is in trouble, the sidebar (or a pill at the bottom of the thread
-list on mobile) says so: **Low on memory** (this can happen before
+When the host is in trouble, the sidebar says so: **Low on memory** (this can happen before
 memory runs out), **Almost out of disk space** (where T3 Code keeps its data and
 worktrees), **Machine overloaded** (work waiting for a CPU), or **Disk I/O waits**
 (some tasks are waiting for disk reads or writes).
@@ -66,14 +61,13 @@ one notice covers them all. On Linux the warning names the agents using the most
 memory or CPU, and you can force stop one there to free the machine for the
 rest. Their threads also show a warning icon in the thread list.
 
-You can hide the notice until the problem clears, for an hour, or until tomorrow
-(on mobile, swipe the pill away to hide it until the problem clears). Hiding
+You can hide the notice until the problem clears, for an hour, or until tomorrow. Hiding
 lasts only on that device, and a different problem always shows. A notice hidden
 until the problem clears also shows again if the problem comes back later, or if
 no device was connected to that machine for a while. The thread warning icons
 stay. A machine running an older T3
 Code can't tell when a problem clears, so there only the timed choices are
-offered and a swipe hides the pill for an hour.
+offered.
 
 ## Troubleshooting
 
@@ -86,8 +80,6 @@ Run `p3 service status` on the host to see the log path and health checks:
 | `user-manager-unavailable`             | Run `systemctl --user status` in a login session to verify systemd user support.                                                                |
 | `service-disabled` / `service-stopped` | Check the log and `systemctl --user status p3code.service`, then run `p3 service install`.                                                      |
 | `restart-pending`                      | Run `p3 service restart` to switch to the newly installed version.                                                                              |
-
-For T3 Connect issues, see [T3 Connect troubleshooting](./t3-connect-troubleshooting.md).
 
 ## Reclaim database space
 

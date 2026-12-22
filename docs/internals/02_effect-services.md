@@ -77,18 +77,16 @@ export const layer = Layer.effect(Foo, make);
 - **Dependencies** come from the environment (`yield* FileSystem.FileSystem`), never as parameters
   to `make`, so the types of `make` and `layer` show what they need. Never hide one in a module
   global, a closure over a singleton, or a `Layer.succeed` that calls runtime-backed or imperative
-  APIs. Tests may pass service instances directly. Configuration, immutable values, and deliberate
+  APIs. Configuration, immutable values, and deliberate
   callbacks are fine as parameters; they aren't services.
 - **`make`** exists when the module owns construction and stays private unless another module
-  imports it. Knip fails CI on an unused export. Don't write `make = Effect.succeed(...)` to force
+  imports it. Don't write `make = Effect.succeed(...)` to force
   `Layer.effect`; use the constructor that fits, like `Layer.succeed` or `Layer.sync`.
 - **Names.** A module named for its implementation uses plain `make` and `layer`
   ([`NodePtyAdapter.ts`](../../apps/server/src/terminal/NodePtyAdapter.ts)). A port module that also
-  holds implementations names them, like `makeCloudflaredRelayClient` and `layerCloudflared`.
+  holds implementations names each after its implementation.
 - **Moves.** Moving a service deletes the old files and updates every consumer, including
-  orchestration, MCP, tests, and integration harnesses. No re-export shims.
-- **Tests** exercise behavior through the service, with test layers only for external dependencies.
-  Don't mock the logic under test.
+  orchestration and MCP. No re-export shims.
 
 ## Effect functions and tracing
 

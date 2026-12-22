@@ -49,15 +49,13 @@ import { VcsAutomaticFetchInterval } from "./vcs/VcsAutomaticFetchInterval.ts";
 import { remoteRefreshFailureDelay } from "./vcs/VcsStatusBroadcaster.ts";
 import * as ProjectionStore from "./orchestration-v2/ProjectionStore.ts";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
-import * as AgentAwarenessRelay from "./relay/AgentAwarenessRelay.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { forkParked, forkParkedFiber } from "./serverActivation.ts";
 import * as AnalyticsService from "./telemetry/AnalyticsService.ts";
-import { getServerOwners } from "./telemetry/Identify.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
-import { headlessServeOutput, resolveLocalOrigin } from "./startupAccess.ts";
+import { headlessServeOutput } from "./startupAccess.ts";
 
 export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeStartupError>()(
   "ServerRuntimeStartupError",
@@ -179,7 +177,6 @@ const recordStartupHeartbeat = Effect.gen(function* () {
     threadCount,
     projectCount,
   });
-  yield* analytics.recordOwners(yield* getServerOwners, "server");
 });
 
 const getAutoBootstrapThreadModelSelection = (): ModelSelection => ({
@@ -391,17 +388,17 @@ const resolveAutoBootstrapWelcomeTargets = Effect.gen(function* () {
 });
 
 /** Prints the one-time admin pairing URL to stdout only; logger records reach trace files and collectors. */
-export const announceStartupPairingUrl = (pairingUrl: string) =>
+const announceStartupPairingUrl = (pairingUrl: string) =>
   Effect.logInfo("Authentication required. Open P3 Code using the pairing URL.").pipe(
     Effect.andThen(Console.log(`  pairingUrl: ${pairingUrl}`)),
   );
 
 // Pairing tokens belong only in announceStartupPairingUrl's stdout output.
-export const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
+const logBrowserAutoOpenUnavailable = Effect.logInfo("browser auto-open unavailable", {
   hint: "Open the pairing URL above in your browser.",
 });
 
-export const maybeOpenBrowser = Effect.fn("serverRuntimeStartup.maybeOpenBrowser")(function* (
+const maybeOpenBrowser = Effect.fn("serverRuntimeStartup.maybeOpenBrowser")(function* (
   target: string,
 ) {
   const serverConfig = yield* ServerConfig.ServerConfig;
@@ -424,17 +421,13 @@ const runStartupPhase = <A, E, R>(phase: string, effect: Effect.Effect<A, E, R>)
   );
 
 /**
- * Web mode prints the one-time pairing URL; the browser opens on the pairing page without it,
- * because another OS account can read the launcher's command line.
+ * A dev server prints its one-time pairing URL and opens on the pairing page without it, because
+ * another OS account can read the launcher's command line.
  */
-export const openStartupBrowser = Effect.gen(function* () {
-  const serverConfig = yield* ServerConfig.ServerConfig;
-  const target =
-    serverConfig.devUrl?.toString() ?? resolveLocalOrigin(serverConfig.host, serverConfig.port);
-  if (serverConfig.mode !== "desktop") {
-    const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-    yield* announceStartupPairingUrl(yield* serverAuth.issueStartupPairingUrl(target));
-  }
+const openDevBrowser = Effect.fnUntraced(function* (devUrl: URL) {
+  const target = devUrl.toString();
+  const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
+  yield* announceStartupPairingUrl(yield* serverAuth.issueStartupPairingUrl(target));
   yield* runStartupPhase("browser.open", maybeOpenBrowser(target));
 });
 
@@ -444,28 +437,6 @@ interface StartupOptions {
   readonly awaitTailscaleServePublished?: Effect.Effect<boolean>;
   readonly abort?: (error: ServerRuntimeStartupError) => Effect.Effect<void>;
 }
-
-const startEffectWorkerWithRelay = Effect.fn("ServerRuntimeStartup.startEffectWorkerWithRelay")(
-  function* <WorkerContext, RelayContext>(input: {
-    readonly runWorker: Effect.Effect<void, never, WorkerContext>;
-    readonly startRelay: Effect.Effect<void, never, RelayContext>;
-    readonly workerFiberRef: Ref.Ref<Fiber.Fiber<void, never> | null>;
-  }) {
-    const workerFiber = yield* forkParkedFiber(input.runWorker);
-    yield* Ref.set(input.workerFiberRef, workerFiber);
-    yield* input.startRelay.pipe(
-      Effect.onError(() =>
-        Ref.getAndSet(input.workerFiberRef, null).pipe(
-          Effect.flatMap((ownedWorkerFiber) =>
-            ownedWorkerFiber === null
-              ? Effect.void
-              : Fiber.interrupt(ownedWorkerFiber).pipe(Effect.asVoid),
-          ),
-        ),
-      ),
-    );
-  },
-);
 
 const runOrderedV2StartupPhases = Effect.fn("serverRuntimeStartup.runOrderedV2StartupPhases")(
   function* <
@@ -506,7 +477,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
   const orchestrator = yield* Orchestrator.OrchestratorV2;
   const providerSessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
   const devices = yield* DeviceService.DeviceService;
-  const agentAwarenessRelay = yield* AgentAwarenessRelay.AgentAwarenessRelay;
   const lifecycleEvents = yield* ServerLifecycleEvents.ServerLifecycleEvents;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
@@ -618,11 +588,9 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       ),
       startEffectWorker: runStartupPhase(
         "orchestration-v2.effect-worker.start",
-        startEffectWorkerWithRelay({
-          runWorker: EffectWorker.runDaemon,
-          startRelay: agentAwarenessRelay.start(),
-          workerFiberRef: effectWorkerFiber,
-        }),
+        forkParkedFiber(EffectWorker.runDaemon).pipe(
+          Effect.flatMap((fiber) => Ref.set(effectWorkerFiber, fiber)),
+        ),
       ),
       autoBootstrap: (serverConfig.autoBootstrapProjectFromCwd
         ? runStartupPhase(
@@ -702,7 +670,10 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
           }),
           Effect.ignoreCause({ log: true }),
         );
-        if (serverConfig.startupPresentation === "headless") {
+        if (serverConfig.mode === "desktop") return;
+        if (serverConfig.devUrl !== undefined) {
+          yield* openDevBrowser(serverConfig.devUrl);
+        } else {
           yield* Effect.logDebug("startup phase: headless access info");
           const output = yield* headlessServeOutput({
             serviceManaged: launcher.managed,
@@ -711,9 +682,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
               : {}),
           });
           yield* runStartupPhase("headless.output", Console.log(output));
-        } else {
-          yield* Effect.logDebug("startup phase: browser open check");
-          yield* openStartupBrowser;
         }
       }),
     );

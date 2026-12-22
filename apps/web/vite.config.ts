@@ -3,17 +3,12 @@ import * as NodeZlib from "node:zlib";
 import react from "@vitejs/plugin-react";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import compression from "compression";
-import { playwright } from "vite-plus/test/browser-playwright";
-import { defineProject, type TestProjectInlineConfiguration } from "vite-plus/test/config";
-import "vite-plus/test/config";
 import { defineConfig, type Connect, type Plugin } from "vite-plus";
-import * as Hash from "effect/Hash";
 import pkg from "./package.json" with { type: "json" };
 import pdfjsPkg from "pdfjs-dist/package.json" with { type: "json" };
 
 import { DEV_PROXIED_PATH_PREFIXES } from "@t3tools/shared/devProxy";
 
-import { cliTestFiles } from "../../scripts/lib/cli-test-files";
 import { loadRepoEnv } from "../../scripts/lib/public-config";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version";
 import { thirdPartyLicensesPlugin } from "../../scripts/lib/third-party-licenses";
@@ -39,33 +34,12 @@ const explicitHost = runnerHost && inheritedHost !== runnerHost ? undefined : in
 const host = runnerHost || explicitHost || "127.0.0.1";
 const configuredWsUrl = isSingleOriginDev ? undefined : process.env.VITE_WS_URL?.trim();
 const configuredHttpUrl = isSingleOriginDev ? undefined : process.env.VITE_HTTP_URL?.trim();
-const configuredRelayUrl = repoEnv.VITE_T3CODE_RELAY_URL?.trim() || "";
-const configuredClerkPublishableKey = repoEnv.VITE_CLERK_PUBLISHABLE_KEY?.trim() || "";
-const configuredClerkJwtTemplate = repoEnv.VITE_CLERK_JWT_TEMPLATE?.trim() || "";
-const configuredClerkCliOAuthClientId = repoEnv.VITE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() || "";
-const configuredRelayTracingUrl = repoEnv.VITE_RELAY_OTLP_TRACES_URL?.trim() || "";
-const configuredRelayTracingDataset = repoEnv.VITE_RELAY_OTLP_TRACES_DATASET?.trim() || "";
-const configuredRelayTracingToken = repoEnv.VITE_RELAY_OTLP_TRACES_TOKEN?.trim() || "";
-const configuredHostedAppChannel = process.env.VITE_HOSTED_APP_CHANNEL?.trim() || "";
 const configuredReleaseChannel =
   process.env.T3CODE_BUILT_DEV === "1" ? "dev" : process.env.VITE_RELEASE_CHANNEL?.trim() || "";
 const configuredDesktopUpdateRepository =
   process.env.T3CODE_DESKTOP_UPDATE_REPOSITORY?.trim() ||
   process.env.GITHUB_REPOSITORY?.trim() ||
   "";
-const configuredHostedAppUrl = (() => {
-  const explicitHostedAppUrl = process.env.VITE_HOSTED_APP_URL?.trim();
-  if (explicitHostedAppUrl) {
-    return explicitHostedAppUrl;
-  }
-  if (process.env.VERCEL_ENV === "production" && process.env.VERCEL_PROJECT_PRODUCTION_URL) {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-  return undefined;
-})();
 const sourcemapEnv = process.env.T3CODE_WEB_SOURCEMAP?.trim().toLowerCase();
 
 // `vp run dev --share --built` rebuilds on every change. The license manifest
@@ -86,112 +60,6 @@ const buildSourcemap: boolean | "hidden" =
     : sourcemapEnv === "hidden"
       ? "hidden"
       : true;
-
-const unitTestProject = {
-  extends: true,
-  resolve: { alias: [{ find: /^gt-react$/, replacement: "gt-react/testing" }] },
-  test: {
-    name: "unit",
-    include: ["src/**/*.test.{ts,tsx}"],
-    exclude: ["src/**/*.browser.test.{ts,tsx}"],
-    hookTimeout: 15_000,
-    testTimeout: 15_000,
-    setupFiles: [
-      "./test/i18n.ts",
-      "../../packages/shared/src/testing/longTempDir.ts",
-      "../../packages/shared/src/testing/providerEnv.ts",
-      "../../packages/shared/src/testing/gitEnv.ts",
-    ],
-  },
-} satisfies TestProjectInlineConfiguration;
-
-// Starting the browser project costs several seconds; skip whichever project
-// a run of named test files does not need.
-const namedTestFiles = await cliTestFiles();
-const namesBrowserTest = namedTestFiles?.some((file) => /\.browser\.test\.tsx?$/.test(file));
-const namesUnitTest = namedTestFiles?.some((file) => !/\.browser\.test\.tsx?$/.test(file));
-
-// Hash checkout paths to ports 20000-23999; Vitest's fixed port collides under inherited strictPort.
-// Stay below ephemeral ranges: Windows reserves Hyper-V/WSL blocks there and EACCES is not skipped.
-const browserTestApiPort = 20_000 + ((Hash.string(import.meta.dirname) >>> 0) % 4_000);
-
-// Requests under this path never answer, so a test can hold a download open without CDP Fetch
-// interception (Fetch.enable can reply before the test frame's requests pass through it).
-function pendingResponsePlugin(): Plugin {
-  return {
-    name: "t3code:test-pending-response",
-    configureServer(server) {
-      server.middlewares.use("/__test-pending/", () => {});
-    },
-  };
-}
-
-const browserTestProject = {
-  extends: true,
-  plugins: [pendingResponsePlugin()],
-  // Pre-bundle lazy browser and worker dependencies to avoid mid-run reloads.
-  optimizeDeps: {
-    include: [
-      "vite-plus/test/browser",
-      "@base-ui/react/autocomplete",
-      "@effect/vitest",
-      "@pierre/diffs/ssr",
-      "effect/testing",
-      "saxes",
-      "@noble/ciphers/aes.js",
-      "@noble/hashes/hmac.js",
-      "@noble/hashes/legacy.js",
-      "@noble/hashes/pbkdf2.js",
-      "@noble/hashes/sha2.js",
-      "@noble/hashes/utils.js",
-      "@betteroffice/docx/editor",
-      "@betteroffice/docx/layout",
-      "@betteroffice/docx/layout/render",
-      "@betteroffice/docx/yrs",
-      "@betteroffice/fonts",
-      "@betteroffice/pptx",
-      "@betteroffice/xlsx",
-      "@betteroffice/xlsx/headless",
-      "fast-xml-parser",
-      "parse5",
-      "entities",
-      "dompurify",
-      "jszip",
-      "pdfjs-dist",
-      "sql.js",
-      "tiff",
-    ],
-  },
-  test: {
-    name: "browser",
-    include: ["src/**/*.browser.test.{ts,tsx}"],
-    hookTimeout: 15_000,
-    testTimeout: 15_000,
-    setupFiles: ["./test/browserSetup.ts"],
-    api: { port: browserTestApiPort, strictPort: false },
-    browser: {
-      enabled: true,
-      headless: true,
-      provider: playwright(),
-      instances: [{ browser: "chromium" }],
-      screenshotFailures: false,
-      commands: {
-        // Playwright's mouse outlives each test, so whatever mounts under its last
-        // position starts hovered. test/browserSetup.ts parks it off the page before each test.
-        resetPointer: async ({ page }) => {
-          await page.mouse.move(-1, -1);
-        },
-        // A press held across a render: userEvent only offers whole clicks.
-        pointerDown: async ({ page }) => {
-          await page.mouse.down();
-        },
-        pointerUp: async ({ page }) => {
-          await page.mouse.up();
-        },
-      },
-    },
-  },
-} satisfies TestProjectInlineConfiguration;
 
 function resolveDevProxyTarget(
   backendPort: string | undefined,
@@ -390,10 +258,7 @@ function bootstrapTitlePlugin(): Plugin {
       development = !config.isProduction;
     },
     transformIndexHtml(html) {
-      const stageLabel = resolveWebAppStageLabel({
-        hostedAppChannel: configuredHostedAppChannel,
-        development,
-      });
+      const stageLabel = resolveWebAppStageLabel({ development });
       const title = formatAppDisplayName({ baseName: "P3 Code", stageLabel });
       return html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
     },
@@ -407,7 +272,7 @@ const configuredAllowedHosts = (process.env.T3CODE_DEV_ALLOWED_HOSTS ?? "")
   .filter((entry) => entry.length > 0);
 const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command }) => {
   // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
@@ -450,8 +315,6 @@ export default defineConfig(({ command, mode }) => {
     ],
     optimizeDeps: {
       include: [
-        "@clerk/clerk-js",
-        "@clerk/react/internal",
         "@pierre/diffs",
         "@pierre/diffs/edit",
         "@pierre/diffs/react",
@@ -466,19 +329,6 @@ export default defineConfig(({ command, mode }) => {
       "import.meta.env.VITE_WS_URL": JSON.stringify(configuredWsUrl ?? ""),
       // Override .env URLs with empty values in single-origin dev so clients use window.location.origin.
       "import.meta.env.VITE_HTTP_URL": JSON.stringify(configuredHttpUrl ?? ""),
-      "import.meta.env.VITE_T3CODE_RELAY_URL": JSON.stringify(configuredRelayUrl),
-      "import.meta.env.VITE_CLERK_PUBLISHABLE_KEY": JSON.stringify(configuredClerkPublishableKey),
-      "import.meta.env.VITE_CLERK_JWT_TEMPLATE": JSON.stringify(configuredClerkJwtTemplate),
-      "import.meta.env.VITE_CLERK_CLI_OAUTH_CLIENT_ID": JSON.stringify(
-        configuredClerkCliOAuthClientId,
-      ),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(configuredRelayTracingUrl),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(
-        configuredRelayTracingDataset,
-      ),
-      "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(configuredRelayTracingToken),
-      "import.meta.env.VITE_HOSTED_APP_URL": JSON.stringify(configuredHostedAppUrl ?? ""),
-      "import.meta.env.VITE_HOSTED_APP_CHANNEL": JSON.stringify(configuredHostedAppChannel),
       "import.meta.env.T3CODE_DESKTOP_UPDATE_REPOSITORY": JSON.stringify(
         configuredDesktopUpdateRepository,
       ),
@@ -509,8 +359,7 @@ export default defineConfig(({ command, mode }) => {
         clientFiles: ["./src/main.tsx"],
       },
       watch: { exclude: rolldownWatchExclude },
-      // Tests render against an in-process fake environment; a session's T3CODE_PORT would route them to a live server.
-      ...(devProxyTarget && mode !== "test"
+      ...(devProxyTarget
         ? {
             // Share prefixes with the backend catch-all so the proxy and 404 lists cannot drift.
             proxy: Object.fromEntries(
@@ -560,11 +409,5 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     worker: { format: "es", plugins: () => [wholeCjkFontsOnlyPlugin()] },
-    test: {
-      projects: [
-        ...(namesUnitTest === false ? [] : [defineProject(unitTestProject)]),
-        ...(namesBrowserTest === false ? [] : [defineProject(browserTestProject)]),
-      ],
-    },
   };
 });

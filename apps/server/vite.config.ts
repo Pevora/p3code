@@ -1,4 +1,3 @@
-import "vite-plus/test/config";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- tsdown embeds the server assets and Pi extension as source text.
 import * as NodeFS from "node:fs";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- tsdown needs the asset path when it reads this config.
@@ -6,11 +5,9 @@ import * as NodePath from "node:path";
 import { defineConfig, mergeConfig } from "vite-plus";
 
 import baseConfig from "../../vite.config.ts";
-import { loadRepoEnv } from "../../scripts/lib/public-config.ts";
 import { resolveTaggedSourceVersion } from "../../scripts/lib/tagged-source-version.ts";
 import rootPackageJson from "../../package.json" with { type: "json" };
 import packageJson from "./package.json" with { type: "json" };
-import { WeightedShardSequencer } from "./src/testUtils/weightedShardSequencer.ts";
 
 // NSIS install time tracks file count, not bytes.
 import { cliAssets } from "../../scripts/lib/cli-assets.ts";
@@ -31,7 +28,6 @@ const serverAssets = Object.fromEntries(
     ]),
 );
 
-const repoEnv = loadRepoEnv();
 const serverManifestPath = NodePath.join(import.meta.dirname, "package.json");
 // The desktop packager passes APP_VERSION; it can equal the manifest at a commit tagged otherwise.
 const buildVersion =
@@ -82,14 +78,11 @@ const packExecutableTargets = packExecutableTarget
     ]
   : undefined;
 
-// The root config's `projects` route repo-root runs to package configs,
-// including this one. Inheriting them would make this config a container.
-const { projects: _rootTestProjects, ...baseTestConfig } = baseConfig.test ?? {};
 // Workspace cache configuration is invalid on a package config.
 const { run: _rootRunConfig, ...basePackageConfig } = baseConfig;
 
 export default mergeConfig(
-  { ...basePackageConfig, test: baseTestConfig },
+  basePackageConfig,
   defineConfig({
     run: {
       tasks: {
@@ -170,34 +163,7 @@ export default mergeConfig(
         ),
         __T3CODE_BUILD_CHANNEL__: JSON.stringify(cliBuildChannel),
         __T3CODE_TELEMETRY_CHANNEL__: JSON.stringify(telemetryChannel),
-        __T3CODE_BUILD_RELAY_URL__: JSON.stringify(repoEnv.T3CODE_RELAY_URL?.trim() ?? ""),
-        __T3CODE_BUILD_CLERK_PUBLISHABLE_KEY__: JSON.stringify(
-          repoEnv.T3CODE_CLERK_PUBLISHABLE_KEY?.trim() ?? "",
-        ),
-        __T3CODE_BUILD_CLERK_CLI_OAUTH_CLIENT_ID__: JSON.stringify(
-          repoEnv.T3CODE_CLERK_CLI_OAUTH_CLIENT_ID?.trim() ?? "",
-        ),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(
-          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_URL?.trim() ?? "",
-        ),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: JSON.stringify(
-          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_DATASET?.trim() ?? "",
-        ),
-        __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: JSON.stringify(
-          repoEnv.T3CODE_RELAY_CLIENT_OTLP_TRACES_TOKEN?.trim() ?? "",
-        ),
       },
-    },
-    test: {
-      // Parallel sqlite/git/worktree/orchestration tests introduce load-sensitive flakes.
-      fileParallelism: false,
-      sequence: { sequencer: WeightedShardSequencer },
-      setupFiles: [
-        "./src/testUtils/gitConfig.setup.ts",
-        "./src/testUtils/managedServiceEnv.setup.ts",
-      ],
-      hookTimeout: 120_000,
-      testTimeout: 120_000,
     },
   }),
 );

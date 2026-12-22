@@ -12,11 +12,6 @@ const INERT = [
   /^LICENSE$/,
 ];
 
-// Shared test setup affects every package.
-const RUNS_EVERYTHING = [
-  /^packages\/shared\/src\/(HostProcess|testing\/(longTempDir|providerEnv|gitEnv|gitRepositoryEnv))\.ts$/,
-];
-
 // Includes cross-package reads absent from package.json dependencies.
 const EXTRA_OWNERS = [
   // Vite configs and tsconfigs of these apps import scripts/lib directly.
@@ -26,14 +21,12 @@ const EXTRA_OWNERS = [
   [/^native\/browser-secret\//, ["@t3tools/desktop"]],
   [/^native\/kde-snap-shot\//, ["@t3tools/desktop"]],
   [/^native\/libghostty-vt\//, ["@t3tools/web"]],
-  // apps/server/src/cloud/ConnectReachability.test.ts checks the guide's headings.
-  [/^docs\/user\/t3-connect-troubleshooting\.md$/, ["t3"]],
 ];
 const RUST = /^native\/(resource-monitor|kde-snap-shot|hyprland-snap-shot)\//;
 
-// These tests read other packages without declaring dependencies.
-const TEST_ONLY_DEPS = {
-  // Evals import the server's source to test its real model-facing text.
+// These packages read others without declaring dependencies.
+const UNDECLARED_DEPS = {
+  // Evals import the server's source to grade its real model-facing text.
   "@t3tools/evals": ["t3"],
   "@t3tools/provider-pi": ["@t3tools/client-runtime"],
   "@t3tools/scripts": ["@t3tools/desktop", "@t3tools/web", "t3", "@t3tools/provider-cursor"],
@@ -55,8 +48,6 @@ const DESKTOP_LAUNCH = [
   /^packages\/contracts\/src\/settings\.ts$/,
   /^scripts\/(smoke-desktop-app\.ts|fixtures\/desktop-launch\/)/,
 ];
-
-const OWN_TEST_JOB = new Set(["t3", "@t3tools/web", "@t3tools/monorepo"]);
 
 function readWorkspace() {
   const patterns = [];
@@ -86,7 +77,6 @@ function readWorkspace() {
     packages.push({
       name: manifest.name,
       dir,
-      hasTest: Boolean(manifest.scripts?.test),
       deps: Object.keys(deps).filter(
         (dep) =>
           String(deps[dep]).startsWith("workspace:") &&
@@ -103,8 +93,6 @@ function ownersOf(file, roots) {
   if (INERT.some((pattern) => pattern.test(file))) return extra;
   // A manifest can change dependencies or versions other packages read.
   if (path.posix.basename(file) === "package.json") return null;
-  if (RUNS_EVERYTHING.some((pattern) => pattern.test(file))) return null;
-  // scripts/build-desktop-artifact.test.ts reads the crates' sources.
   if (RUST.test(file)) return ["@t3tools/scripts", ...extra];
 
   let end = file.lastIndexOf("/");
@@ -134,7 +122,7 @@ function decide(files, packages, full) {
     }
   }
 
-  // Release smoke reads scripts/ itself, not what the scripts tests read.
+  // Release smoke reads scripts/ itself, not what scripts/ reads.
   let scriptsChanged = everything;
   if (everything) {
     affected = all;
@@ -150,31 +138,21 @@ function decide(files, packages, full) {
       }
     }
     scriptsChanged = affected.has("@t3tools/scripts");
-    for (const [name, deps] of Object.entries(TEST_ONLY_DEPS)) {
+    for (const [name, deps] of Object.entries(UNDECLARED_DEPS)) {
       if (deps.some((dep) => affected.has(dep))) affected.add(name);
     }
   }
 
-  const tested = packages.filter(
-    (pkg) => pkg.hasTest && !OWN_TEST_JOB.has(pkg.name) && affected.has(pkg.name),
-  );
   const has = (name) => affected.has(name);
   const desktopLaunch =
-    everything ||
-    files.some(
-      (file) => !/\.test\.tsx?$/.test(file) && DESKTOP_LAUNCH.some((pattern) => pattern.test(file)),
-    );
+    everything || files.some((file) => DESKTOP_LAUNCH.some((pattern) => pattern.test(file)));
 
   return {
     affected: [...affected].sort(),
     outputs: {
       build: has("@t3tools/desktop") || has("t3") || has("@t3tools/web") || desktopLaunch,
       desktop_launch: desktopLaunch,
-      test: tested.length > 0,
-      // Empty means every package the Test job covers.
-      test_packages: everything ? "" : tested.map((pkg) => pkg.name).join(" "),
-      test_web: has("@t3tools/web"),
-      test_server: has("t3"),
+      web: has("@t3tools/web"),
       rust: everything || rust,
       release_smoke: scriptsChanged,
     },

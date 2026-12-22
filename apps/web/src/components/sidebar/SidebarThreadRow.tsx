@@ -106,7 +106,6 @@ import {
   CircleHelpFilledIcon,
   ShieldAlertFilledIcon,
   UserAlertFilledIcon,
-  UserFilledIcon,
 } from "../Icons";
 import {
   hasUnseenCompletion,
@@ -712,7 +711,6 @@ const TOP_STATUS_ICONS = {
   waiting: CircleDotDashedIcon,
   input: CircleHelpFilledIcon,
   action: UserAlertFilledIcon,
-  request: UserFilledIcon,
   approval: ShieldAlertFilledIcon,
   failed: CircleAlertFilledIcon,
   done: CircleCheckFilledIcon,
@@ -779,37 +777,31 @@ export function resolveThreadStatusPresentation(
                 icon: "action" as const,
                 className: "text-indigo-600 dark:text-indigo-300",
               }
-            : input.status === "request"
+            : input.status === "limited"
               ? {
-                  label: gt({ context: "thread status: guest request" })`Request`,
-                  icon: "request" as const,
-                  className: "text-guest-foreground",
+                  label: gt({ context: "thread status: usage limited" })`Limited`,
+                  icon: "failed" as const,
+                  className: "text-warning-foreground",
                 }
-              : input.status === "limited"
+              : input.status === "failed"
                 ? {
-                    label: gt({ context: "thread status: usage limited" })`Limited`,
+                    label: gt({ context: "thread status" })`Failed`,
                     icon: "failed" as const,
-                    className: "text-warning-foreground",
+                    className: "text-error-foreground",
                   }
-                : input.status === "failed"
+                : input.woke
                   ? {
-                      label: gt({ context: "thread status" })`Failed`,
-                      icon: "failed" as const,
-                      className: "text-error-foreground",
+                      label: gt({ context: "thread status: woke from snooze" })`Woke`,
+                      icon: "woke" as const,
+                      className: "text-info-foreground",
                     }
-                  : input.woke
+                  : input.unread
                     ? {
-                        label: gt({ context: "thread status: woke from snooze" })`Woke`,
-                        icon: "woke" as const,
-                        className: "text-info-foreground",
+                        label: gt({ context: "thread status" })`Done`,
+                        icon: "done" as const,
+                        className: "text-success-foreground",
                       }
-                    : input.unread
-                      ? {
-                          label: gt({ context: "thread status" })`Done`,
-                          icon: "done" as const,
-                          className: "text-success-foreground",
-                        }
-                      : null;
+                    : null;
 }
 
 /** Resolves a thread row's status and top-right badge; null `topStatus` leaves the slot to time. */
@@ -1315,7 +1307,7 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
         : hasUnsentDraft
           ? cn(draftSurfaceClassName, "text-sidebar-foreground")
           : shouldRecede
-            ? "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
+            ? "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
             : "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover",
     shouldRecede &&
       (status === "preparing" || status === "working") &&
@@ -1419,11 +1411,9 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
                       isWoke ||
                       status === "input" ||
                       status === "action" ||
-                      status === "request"
+                      isUnread
                     ? "text-foreground"
-                    : isUnread
-                      ? "text-muted-foreground"
-                      : "text-secondary-label/70",
+                    : "text-secondary-label",
               ),
       )}
       dir={textDirection(thread.title)}
@@ -2520,7 +2510,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
               "group/sidebar-row flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-1 text-left text-sm outline-none",
               props.isHighlighted || props.isRouteActive
                 ? "bg-sidebar-row-active text-sidebar-foreground"
-                : "text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+                : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
               // Show the focus ring only for keyboard navigation; keep the forced-colors outline for active selection.
               props.isKeyboardHighlighted && "ring-2 ring-inset ring-ring",
               props.isHighlighted &&
@@ -2554,7 +2544,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 isRegeneratingTitle
                   ? "relative text-muted-foreground"
                   : props.isSettled && !props.isHighlighted && !props.isRouteActive
-                    ? "text-secondary-label/70 group-hover/sidebar-row:text-foreground"
+                    ? "text-secondary-label group-hover/sidebar-row:text-foreground"
                     : "text-foreground",
               )}
               dir={textDirection(thread.title)}
@@ -2572,7 +2562,7 @@ export const SidebarSearchResultRow = memo(function SidebarSearchResultRow(props
                 settled={props.isSettled}
               />
             </span>
-            <span className="min-w-8 shrink-0 text-right text-xs text-muted-foreground/55 tabular-nums">
+            <span className="min-w-8 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
               <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
             </span>
           </span>

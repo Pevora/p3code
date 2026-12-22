@@ -32,9 +32,9 @@ Since v0.1.7, Claude in T3 Code drains your 5-hour limit at the same rate as Cla
 
 Your agents run wherever the T3 Code server runs (desktop, server, or VPS). Run `p3 up` on that machine and connect over your LAN, Tailscale, or SSH. See [Remote access](./remote-access.md).
 
-## How do I use P3 Code on my phone?
+## Can I use P3 Code on my phone or in a browser?
 
-Open your computer's address in the phone's browser and pair with a code. The phone is a remote control—your host computer runs the agents and must stay on. See [Remote access](./remote-access.md).
+No. P3 Code is a desktop app. To work from another computer, install the desktop app there and [connect it to your host](./remote-access.md).
 
 ## Will I get banned for using my subscription?
 
@@ -62,7 +62,7 @@ Enable automatic cleanup in **Settings → Worktrees → Cleanup**, or run **Del
 
 ## Is there voice input?
 
-Yes—on-device speech on macOS 26+ desktop, or via a paired environment on web/desktop. See [Voice input](./voice-input.md).
+Yes—on-device speech on macOS 26+ desktop, or via a paired environment. See [Voice input](./voice-input.md).
 
 ## Does it work on Windows, Mac, and Linux?
 

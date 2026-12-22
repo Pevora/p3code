@@ -172,7 +172,7 @@ function PendingSubagentRow({
         {displayTitle}
       </span>
       {action ?? (
-        <span className="shrink-0 text-xs font-normal text-muted-foreground/70">
+        <span className="shrink-0 text-xs font-normal text-muted-foreground">
           {threadRelationshipStatusLabel(status, m)}
         </span>
       )}
@@ -277,7 +277,7 @@ function BackgroundWorkDetailsContent(
               <h3
                 id={subagentsId}
                 className={cn(
-                  "flex min-h-5 items-center ps-6 text-xs font-medium text-muted-foreground/75",
+                  "flex min-h-5 items-center ps-6 text-xs font-medium text-muted-foreground",
                   !showSubagentsHeading && "sr-only",
                 )}
               >

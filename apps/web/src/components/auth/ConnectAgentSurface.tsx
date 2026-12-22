@@ -9,9 +9,9 @@ import {
 } from "@t3tools/contracts";
 import { managedRuntimeModeCeilingMessage } from "@t3tools/client-runtime/contract-labels";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
+import { layerRemoteHttpClient, makeEnvironmentHttpApiClient } from "@t3tools/client-runtime/rpc";
 import { isLoopbackHost } from "@t3tools/shared/preview";
 import { EyeIcon, type LucideIcon } from "lucide-react";
-import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
@@ -19,6 +19,7 @@ import { useEffectEvent, type ReactNode, useEffect, useState } from "react";
 
 import type { MessageResolver } from "../../i18n/messages";
 
+import { resolvePrimaryEnvironmentHttpUrl } from "~/environments/primary";
 import { PrimaryEnvironmentHttpClient } from "~/environments/primary/httpClient";
 import { runPrimaryHttp } from "~/lib/runtime";
 import { cn } from "~/lib/utils";
@@ -50,10 +51,14 @@ export const accessConfig: Record<
 const ARM_DELAY_MS = 700;
 const UNSAFE_REDIRECT = msg("The environment returned an address this page will not open.");
 
-function followRedirect(url: string): boolean {
+async function followRedirect(url: string): Promise<boolean> {
   const safe = agentRedirectUrl(url);
-  if (safe !== null) window.location.replace(safe);
-  return safe !== null;
+  if (safe === null) return false;
+  if (window.desktopBridge === undefined) {
+    window.location.replace(safe);
+    return true;
+  }
+  return window.desktopBridge.openExternal(safe);
 }
 
 function redirectsToThisComputer(redirectHost: string): boolean {
@@ -68,13 +73,13 @@ type Loaded =
 const UNREACHABLE = msg("Could not reach this environment. Try again.");
 const isApprovalError = Schema.is(AuthMcpApprovalError);
 
-export type McpApprovalAnswer<A> =
+type McpApprovalAnswer<A> =
   | { readonly kind: "ok"; readonly value: A }
   | { readonly kind: "redirect"; readonly url: string }
   | { readonly kind: "error"; readonly message: string };
 
 /** Where the consent page reads the sign-in request and sends the decision. */
-export interface McpApprovalTransport {
+interface McpApprovalTransport {
   readonly load: (
     authorization: AuthMcpAuthorizationRequest,
   ) => Promise<McpApprovalAnswer<AuthMcpApprovalDetails>>;
@@ -84,98 +89,155 @@ export interface McpApprovalTransport {
   ) => Promise<McpApprovalAnswer<unknown>>;
 }
 
-async function runApproval<A>(
-  call: (
-    client: Context.Service.Shape<typeof PrimaryEnvironmentHttpClient>,
-  ) => Effect.Effect<A | { readonly redirectTo: string }, unknown>,
-): Promise<McpApprovalAnswer<A>> {
-  const m = await getMessages();
-  return runPrimaryHttp(
-    PrimaryEnvironmentHttpClient.pipe(
-      Effect.flatMap(call),
-      Effect.map((value): McpApprovalAnswer<A> =>
-        typeof value === "object" && value !== null && "redirectTo" in value
-          ? { kind: "redirect", url: value.redirectTo }
-          : { kind: "ok", value: value as A },
-      ),
-      Effect.catch((error) =>
-        Effect.succeed<McpApprovalAnswer<A>>({
-          kind: "error",
-          message: isApprovalError(error) ? error.message : m(UNREACHABLE),
-        }),
-      ),
-    ),
-  ).catch((): McpApprovalAnswer<A> => ({ kind: "error", message: m(UNREACHABLE) }));
-}
+type ApprovalClient = Effect.Success<ReturnType<typeof makeEnvironmentHttpApiClient>>;
 
-/** This environment's own page, approving with a code or this browser's session. */
-const primaryTransport: McpApprovalTransport = {
-  load: (authorization) =>
-    runApproval((client) => client.mcpOAuth.approval({ headers: {}, payload: authorization })),
-  decide: (authorization, decision) =>
-    runApproval((client) =>
-      client.mcpOAuth.decision({ headers: {}, payload: { authorization, decision } }),
-    ),
+const makeTransport = (
+  run: <A>(
+    call: (client: ApprovalClient) => Effect.Effect<McpApprovalAnswer<A>>,
+  ) => Promise<McpApprovalAnswer<A>>,
+): McpApprovalTransport => {
+  const runApproval = async <A, E>(
+    call: (client: ApprovalClient) => Effect.Effect<A | { readonly redirectTo: string }, E>,
+  ): Promise<McpApprovalAnswer<A>> => {
+    const m = await getMessages();
+    return run<A>((client) =>
+      call(client).pipe(
+        Effect.map((value): McpApprovalAnswer<A> =>
+          typeof value === "object" && value !== null && "redirectTo" in value
+            ? { kind: "redirect", url: value.redirectTo }
+            : { kind: "ok", value: value as A },
+        ),
+        Effect.catch((error) =>
+          Effect.succeed<McpApprovalAnswer<A>>({
+            kind: "error",
+            message: isApprovalError(error) ? error.message : m(UNREACHABLE),
+          }),
+        ),
+      ),
+    ).catch((): McpApprovalAnswer<A> => ({ kind: "error", message: m(UNREACHABLE) }));
+  };
+  return {
+    load: (authorization) =>
+      runApproval((client) => client.mcpOAuth.approval({ headers: {}, payload: authorization })),
+    decide: (authorization, decision) =>
+      runApproval((client) =>
+        client.mcpOAuth.decision({ headers: {}, payload: { authorization, decision } }),
+      ),
+  };
 };
+
+/** This client's own environment, approving with a code or this client's session. */
+const primaryTransport = makeTransport((call) =>
+  runPrimaryHttp(PrimaryEnvironmentHttpClient.pipe(Effect.flatMap(call))),
+);
+
+/** Another environment, reached without credentials, so only a code approves. */
+const transportFor = (origin: string) =>
+  makeTransport((call) =>
+    Effect.runPromise(
+      makeEnvironmentHttpApiClient(origin).pipe(
+        Effect.flatMap(call),
+        Effect.provide(layerRemoteHttpClient((input, init) => globalThis.fetch(input, init))),
+      ),
+    ),
+  );
 
 const decodeAuthorizationRequest = Schema.decodeSync(AuthMcpAuthorizationRequest);
 
-/** The agent's OAuth request from this page's query; other parameters are ignored. */
-export function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
-  return decodeAuthorizationRequest(Object.fromEntries(new URL(window.location.href).searchParams));
-}
-
-export function ConnectAgentSurface() {
-  const [authorization] = useState(readAuthorizationRequest);
-  return <McpConsent authorization={authorization} transport={primaryTransport} acceptsCode />;
-}
-
-/**
- * The consent screen for one agent sign-in. `acceptsCode` shows the sign-in code field;
- * `requireLevelChoice` starts with no level picked; `footer` sits under the actions.
- */
-export function McpConsent({
-  authorization,
-  transport,
-  acceptsCode = false,
-  requireLevelChoice = false,
-  environmentLabel,
-  footer,
-}: {
+interface AgentSignIn {
   readonly authorization: AuthMcpAuthorizationRequest;
   readonly transport: McpApprovalTransport;
-  readonly acceptsCode?: boolean;
-  readonly requireLevelChoice?: boolean;
-  readonly environmentLabel?: string | undefined;
-  readonly footer?: ReactNode;
+  /** The host the request came from, when the environment's own answer is not to be trusted for it. */
+  readonly host: string | null;
+}
+
+/** The agent's OAuth request from an address's query; other parameters are ignored. */
+function readAgentSignIn(url: string, linked: boolean): AgentSignIn | null {
+  const parsed = URL.parse(url);
+  if (parsed === null) return null;
+  const authorization = decodeAuthorizationRequest(Object.fromEntries(parsed.searchParams));
+  if (!linked) return { authorization, transport: primaryTransport, host: null };
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  return {
+    authorization,
+    transport: isPrimaryOrigin(parsed.origin) ? primaryTransport : transportFor(parsed.origin),
+    host: parsed.host,
+  };
+}
+
+function isPrimaryOrigin(origin: string): boolean {
+  try {
+    return new URL(resolvePrimaryEnvironmentHttpUrl("/")).origin === origin;
+  } catch {
+    return false;
+  }
+}
+
+/** `linkUrl` is the authorize address from a `p3code://connect-agent` link; else this page's query. */
+export function ConnectAgentSurface({
+  linkUrl,
+  onClose,
+}: {
+  readonly linkUrl: string | undefined;
+  readonly onClose: (() => void) | undefined;
 }) {
+  const [signIn] = useState(() =>
+    readAgentSignIn(linkUrl ?? window.location.href, linkUrl !== undefined),
+  );
+  const gt = useGT();
+  if (signIn === null) {
+    return (
+      <StandalonePage>
+        <ConnectAgentHeading
+          title={gt`This sign-in cannot continue`}
+          description={gt`The link does not name an environment.`}
+        />
+        <CloseButton onClose={onClose} />
+      </StandalonePage>
+    );
+  }
+  return <McpConsent {...signIn} onClose={onClose} />;
+}
+
+function CloseButton({ onClose }: { readonly onClose: (() => void) | undefined }) {
+  return onClose ? (
+    <Button className="mt-6" onClick={onClose} variant="outline">
+      <T>Back to P3 Code</T>
+    </Button>
+  ) : null;
+}
+
+/** The consent screen for one agent sign-in. */
+function McpConsent({
+  authorization,
+  transport,
+  host,
+  onClose,
+}: AgentSignIn & { readonly onClose: (() => void) | undefined }) {
   const gt = useGT();
   const messages = useMessages();
   const readMessages = useEffectEvent(() => messages);
+  const followed = useEffectEvent(() => onClose?.());
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [requestedAccess, setAccess] = useState<AuthMcpClientAccess | null>(null);
   const [pairingCode, setPairingCode] = useState("");
   const [armed, setArmed] = useState(false);
-  const access =
-    requireLevelChoice && requestedAccess === null
-      ? null
-      : resolveMcpAccess(
-          requestedAccess,
-          loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
-          pairingCode.trim().length > 0,
-        );
+  const access = resolveMcpAccess(
+    requestedAccess,
+    loaded.status === "ready" ? loaded.details.runtimeModeCeiling : undefined,
+    pairingCode.trim().length > 0,
+  );
   const [errorMessage, setErrorMessage] = useState("");
   const [pending, setPending] = useState<"approve" | "deny" | null>(null);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- fetches the MCP OAuth approval and redirects the window or stores details, ignoring stale answers
   useEffect(() => {
     let cancelled = false;
-    void transport.load(authorization).then((answer) => {
+    void transport.load(authorization).then(async (answer) => {
       if (cancelled) return;
       if (answer.kind === "redirect") {
-        if (!followRedirect(answer.url)) {
-          setLoaded({ status: "invalid", message: readMessages()(UNSAFE_REDIRECT) });
-        }
+        if (await followRedirect(answer.url)) followed();
+        else setLoaded({ status: "invalid", message: readMessages()(UNSAFE_REDIRECT) });
         return;
       }
       setLoaded(
@@ -211,14 +273,15 @@ export function McpConsent({
     const decision: AuthMcpApprovalDecision | null =
       choice === "deny"
         ? { _tag: "deny" }
-        : access === null
-          ? null
-          : resolveApprovalDecision({ code: pairingCode, access, details });
+        : resolveApprovalDecision({ code: pairingCode, access, details });
     if (decision === null) return;
     setPending(choice);
     setErrorMessage("");
     const answer = await transport.decide(authorization, decision);
-    if (answer.kind === "redirect" && followRedirect(answer.url)) return;
+    if (answer.kind === "redirect" && (await followRedirect(answer.url))) {
+      onClose?.();
+      return;
+    }
     setPending(null);
     setErrorMessage(
       answer.kind === "error"
@@ -237,6 +300,7 @@ export function McpConsent({
           description={gt`One moment while this environment verifies the agent's request.`}
         />
         <Spinner className="mt-6" size="lg" tone="muted" />
+        <CloseButton onClose={onClose} />
       </StandalonePage>
     );
   }
@@ -249,9 +313,9 @@ export function McpConsent({
           description={loaded.message}
         />
         <p className="mt-4 text-sm text-muted-foreground">
-          <T>Close this page and start the sign-in again from your agent.</T>
+          <T>Start the sign-in again from your agent.</T>
         </p>
-        {footer}
+        <CloseButton onClose={onClose} />
       </StandalonePage>
     );
   }
@@ -260,9 +324,8 @@ export function McpConsent({
   const canApprove =
     armed &&
     pending === null &&
-    access !== null &&
     resolveApprovalDecision({ code: pairingCode, access, details }) !== null;
-  // A code from "Use T3 Code in another app" names its level, so the page does not ask again.
+  // A code from "Use P3 Code in another app" names its level, so the page does not ask again.
   const codeAccess = parseMcpApprovalCode(pairingCode)?.access;
   const approveLevel = codeAccess ?? access;
 
@@ -271,23 +334,13 @@ export function McpConsent({
       <ConnectAgentHeading
         title={gt`Connect ${{ app: details.clientName }}`}
         description={
-          environmentLabel ? (
-            <T>
-              This agent wants to use the threads in every project on{" "}
-              <span className="font-medium text-foreground">
-                <Var>{environmentLabel}</Var>
-              </span>{" "}
-              (<Var>{details.environmentHost}</Var>).
-            </T>
-          ) : (
-            <T>
-              This agent wants to use the threads in every project on{" "}
-              <span className="font-medium text-foreground">
-                <Var>{environmentLabel ?? details.environmentHost}</Var>
-              </span>
-              .
-            </T>
-          )
+          <T>
+            This agent wants to use the threads in every project on{" "}
+            <span className="font-medium text-foreground">
+              <Var>{host ?? details.environmentHost}</Var>
+            </span>
+            .
+          </T>
         }
       />
       <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -334,32 +387,30 @@ export function McpConsent({
           if (canApprove) void decide("approve", details);
         }}
       >
-        {acceptsCode ? (
-          <div className="space-y-2">
-            <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
-              <T>Sign-in code</T>
-            </label>
-            <Input
-              id="connect-agent-pairing-code"
-              autoCapitalize="none"
-              autoComplete="one-time-code"
-              autoCorrect="off"
-              disabled={pending !== null}
-              nativeInput
-              onChange={(event) => setPairingCode(event.currentTarget.value)}
-              placeholder={gt`Paste a code`}
-              spellCheck={false}
-              data-broadcast-field
-              value={pairingCode}
-            />
-            <p className="text-xs text-muted-foreground">
-              <T>
-                Get one from Use P3 Code in another app (MCP), Settings → Sharing & access, or{" "}
-                <code>p3 auth pairing create</code> on this machine.
-              </T>
-            </p>
-          </div>
-        ) : null}
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
+            <T>Sign-in code</T>
+          </label>
+          <Input
+            id="connect-agent-pairing-code"
+            autoCapitalize="none"
+            autoComplete="one-time-code"
+            autoCorrect="off"
+            disabled={pending !== null}
+            nativeInput
+            onChange={(event) => setPairingCode(event.currentTarget.value)}
+            placeholder={gt`Paste a code`}
+            spellCheck={false}
+            data-broadcast-field
+            value={pairingCode}
+          />
+          <p className="text-xs text-muted-foreground">
+            <T>
+              Get one from Use P3 Code in another app (MCP), Settings → Sharing & access, or{" "}
+              <code>p3 auth pairing create</code> on this machine.
+            </T>
+          </p>
+        </div>
 
         {codeAccess ? (
           <p className="text-sm">
@@ -406,9 +457,7 @@ export function McpConsent({
           <Button disabled={!canApprove} type="submit">
             {pending === "approve"
               ? gt`Approving…`
-              : approveLevel === null
-                ? gt`Choose what it may do`
-                : gt`Approve ${{ level: messages(accessConfig[approveLevel].label) }}`}
+              : gt`Approve ${{ level: messages(accessConfig[approveLevel].label) }}`}
           </Button>
           <Button
             disabled={pending !== null}
@@ -418,9 +467,13 @@ export function McpConsent({
           >
             {pending === "deny" ? gt`Denying…` : gt`Deny`}
           </Button>
+          {onClose ? (
+            <Button disabled={pending !== null} onClick={onClose} type="button" variant="ghost">
+              <T>Not now</T>
+            </Button>
+          ) : null}
         </div>
       </form>
-      {footer}
     </StandalonePage>
   );
 }

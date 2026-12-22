@@ -34,7 +34,7 @@ export const devUrlFlag = Flag.String("dev-url").pipe(
   Flag.optional,
 );
 const noBrowserFlag = Flag.Boolean("no-browser").pipe(
-  Flag.withDescription("Disable automatic browser opening."),
+  Flag.withDescription("Do not open the dev server in a browser. Other servers never open one."),
   Flag.optional,
 );
 const bootstrapFdFlag = Flag.Int("bootstrap-fd").pipe(

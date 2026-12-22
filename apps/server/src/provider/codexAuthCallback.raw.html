@@ -8,11 +8,27 @@
     __refresh__
     <style>
       :root {
-        font-family:
-          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        color: #18181b;
-        background: #fafafa;
         color-scheme: light dark;
+        --bg: #fcf9f0;
+        --surface: #ffffff;
+        --text: #0b0d12;
+        --muted: #5b606b;
+        --border: #e2e4e9;
+        --mark: #1c632f;
+        --accent: #1c632f;
+        --on-text: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1015;
+          --surface: #181d25;
+          --text: #edf1f6;
+          --muted: #9ca4b0;
+          --border: #3a424e;
+          --mark: #ffffff;
+          --accent: #43be98;
+          --on-text: #0c1015;
+        }
       }
       * {
         box-sizing: border-box;
@@ -22,101 +38,124 @@
         min-height: 100svh;
         display: grid;
         place-items: center;
-        padding: 24px;
+        padding: 32px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          400 16px/1.6 Poppins,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
       }
       main {
-        width: 100%;
-        max-width: 440px;
-        background: #fff;
-        border: 1px solid #e4e4e7;
-        border-radius: 20px;
-        padding: 32px;
-        box-shadow: 0 12px 40px #00000008;
-      }
-      .brand {
-        font-size: 18px;
-        letter-spacing: -0.5px;
-        margin-bottom: 36px;
-        color: #71717a;
-      }
-      .brand strong {
-        color: #18181b;
-      }
-      .status {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        background: #ecfdf5;
-        color: #059669;
-        margin-bottom: 20px;
-      }
-      .status.failure {
-        background: #fef2f2;
-        color: #dc2626;
+        width: min(100%, 440px);
       }
       h1 {
+        margin: 0 0 12px;
         font-size: 24px;
         font-weight: 600;
-        letter-spacing: -0.7px;
         line-height: 1.25;
-        margin: 0 0 12px;
+        letter-spacing: -0.03em;
       }
       p {
-        font-size: 15px;
-        line-height: 1.6;
-        color: #71717a;
         margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      main {
+        padding: 32px;
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        background: var(--surface);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 32px;
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .mark {
+        width: auto;
+        height: 24px;
+        color: var(--mark);
+      }
+      .status {
+        display: grid;
+        place-items: center;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 20px;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+        color: var(--accent);
+      }
+      .status.failure {
+        --accent: light-dark(#c10007, #ff6467);
       }
       a {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        min-height: 44px;
         margin-top: 28px;
-        padding: 10px 16px;
-        border-radius: 8px;
-        background: #2563eb;
-        color: white;
+        padding: 0 24px;
+        border-radius: 9999px;
+        background: var(--text);
+        color: var(--on-text);
         font-size: 14px;
         font-weight: 500;
         text-decoration: none;
       }
       a:focus-visible {
-        outline: 3px solid #93c5fd;
+        outline: 2px solid var(--accent);
         outline-offset: 3px;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color: #fafafa;
-          background: #09090b;
-        }
-        main {
-          background: #18181b;
-          border-color: #27272a;
-          box-shadow: 0 12px 40px #0003;
-        }
-        .brand,
-        p {
-          color: #a1a1aa;
-        }
-        .brand strong {
-          color: #fafafa;
-        }
-        .status {
-          background: #064e3b;
-          color: #34d399;
-        }
-        .status.failure {
-          background: #450a0a;
-          color: #f87171;
-        }
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="brand"><strong>T3</strong> Code</div>
+      <div class="brand">
+        <svg
+          class="mark"
+          viewBox="0 0 273 302"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+          stroke-miterlimit="1.5"
+          aria-hidden="true"
+        >
+          <g transform="translate(-46.791667 -123.511667)">
+            <path
+              d="M277.072,396C277.072,396 317,430.557 317,473.457C317,504.664 294.372,530 266.5,530C238.628,530 216,504.664 216,473.457C216,430.557 277.072,396 277.072,396Z"
+              stroke-width="10.55"
+              transform="matrix(-0.553642,-0.882201,0.78792,-0.494475,-4.116447,691.309841)"
+            />
+            <path
+              d="M152.009,256.417L131,358C131,358 123.371,424.375 54,419C49.433,418.646 73.823,341.007 78,335C78.561,331.739 100.312,275.607 144.881,290.883"
+              stroke-width="10.42"
+            />
+            <path
+              d="M51,298C55.366,293.345 83.934,231.761 157,252"
+              stroke-linecap="round"
+              stroke-width="10.42"
+              transform="translate(1 1)"
+            />
+            <path
+              d="M79.591,214.4C80.789,212.101 80.247,212.93 80.763,211.774C104.462,158.695 138.978,128 203,128C267.022,128 319,173.705 319,230C319,286.295 270.764,327.712 206.742,327.712C174.727,327.712 134.498,314.138 108.511,301.032"
+              stroke-linecap="round"
+              stroke-width="11.98"
+              transform="matrix(0.801724,0,0,0.932745,58.25,9.328627)"
+            />
+          </g>
+        </svg>
+        P3 Code
+      </div>
       <div class="status __status__" aria-hidden="true">
         <svg
           width="22"

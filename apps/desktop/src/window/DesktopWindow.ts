@@ -20,7 +20,6 @@ import {
 } from "@t3tools/contracts";
 
 import * as DesktopAssets from "../app/DesktopAssets.ts";
-import * as DesktopClerk from "../app/DesktopClerk.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopPrimaryPaste from "../app/DesktopPrimaryPaste.ts";
 import { makeComponentLogger } from "../app/DesktopObservability.ts";
@@ -77,6 +76,11 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
 const WORKSPACE_TOPBAR_HEIGHT = 52;
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
 
+// Only the main window wraps its title bar in the floating sidebar's p-2 inset.
+function mainWindowInset(width: number) {
+  return width >= 768 ? 8 : 0;
+}
+
 function parseMailtoAddress(rawUrl: string): Option.Option<string> {
   let url: URL;
   try {
@@ -92,15 +96,18 @@ function parseMailtoAddress(rawUrl: string): Option.Option<string> {
   }
 }
 
-function syncMacosWindowButtons(window: Electron.BrowserWindow): void {
+function macosWindowButtonPosition(inset: number, zoom: number) {
+  return {
+    x: Math.round(16 + inset * zoom),
+    y: Math.round((WORKSPACE_TOPBAR_HEIGHT / 2 + inset) * zoom - MACOS_WINDOW_BUTTON_RADIUS),
+  };
+}
+
+function syncMacosWindowButtons(window: Electron.BrowserWindow, kind: "main" | "popout"): void {
   if (window.isDestroyed() || window.isFullScreen()) return;
-  window.setWindowButtonPosition({
-    x: 16,
-    y: Math.round(
-      (WORKSPACE_TOPBAR_HEIGHT * window.webContents.getZoomFactor()) / 2 -
-        MACOS_WINDOW_BUTTON_RADIUS,
-    ),
-  });
+  const zoom = window.webContents.getZoomFactor();
+  const inset = kind === "main" ? mainWindowInset(window.getBounds().width / zoom) : 0;
+  window.setWindowButtonPosition(macosWindowButtonPosition(inset, zoom));
 }
 
 const TITLEBAR_COLOR = "#01000000"; // #00000000 does not work correctly on Linux
@@ -438,14 +445,12 @@ function concealPendingQuitWindow(
 function getWindowTitleBarOptions(
   shouldUseDarkColors: boolean,
   platform: NodeJS.Platform,
+  inset = 0,
 ): WindowTitleBarOptions {
   if (platform === "darwin") {
     return {
       titleBarStyle: "hiddenInset",
-      trafficLightPosition: {
-        x: 16,
-        y: WORKSPACE_TOPBAR_HEIGHT / 2 - MACOS_WINDOW_BUTTON_RADIUS,
-      },
+      trafficLightPosition: macosWindowButtonPosition(inset, 1),
     };
   }
 
@@ -561,10 +566,10 @@ export const make = Effect.gen(function* () {
     webContents.setZoomLevel(
       direction === "reset" ? 0 : webContents.getZoomLevel() + (direction === "in" ? 0.5 : -0.5),
     );
-    if (environment.platform === "darwin") syncMacosWindowButtons(window);
+    if (environment.platform === "darwin") syncMacosWindowButtons(window, "main");
     for (const popout of threadPopouts.values()) {
       popout.webContents.setZoomLevel(webContents.getZoomLevel());
-      if (environment.platform === "darwin") syncMacosWindowButtons(popout);
+      if (environment.platform === "darwin") syncMacosWindowButtons(popout, "popout");
     }
     // App zoom propagates to guests; restore each preview's own zoom.
     yield* previewManager.reapplyZoom();
@@ -614,7 +619,11 @@ export const make = Effect.gen(function* () {
       backgroundColor: getInitialWindowBackgroundColor(shouldUseDarkColors),
       ...iconOption,
       title: environment.displayName,
-      ...getWindowTitleBarOptions(shouldUseDarkColors, environment.platform),
+      ...getWindowTitleBarOptions(
+        shouldUseDarkColors,
+        environment.platform,
+        mainWindowInset(initialBounds.width),
+      ),
       webPreferences: {
         preload: environment.preloadPath,
         scrollBounce: true,
@@ -978,7 +987,7 @@ export const make = Effect.gen(function* () {
       holdBackgroundThrottlingOff(window.webContents, "thread-popouts", true);
       popout.webContents.setZoomLevel(window.webContents.getZoomLevel());
       if (environment.platform === "darwin") {
-        syncMacosWindowButtons(popout);
+        syncMacosWindowButtons(popout, "popout");
         // The page that draws the pop-out runs in this window, so it hears the pop-out's state here.
         // A pop-out opened from a full screen window starts full screen without an enter event.
         // The page subscribes in the same task as `window.open`, so this message cannot beat it.
@@ -991,7 +1000,7 @@ export const make = Effect.gen(function* () {
           }
         });
         popout.on("leave-full-screen", () => {
-          syncMacosWindowButtons(popout);
+          syncMacosWindowButtons(popout, "popout");
           if (!window.isDestroyed()) {
             window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, false, frameName);
           }
@@ -1128,6 +1137,15 @@ export const make = Effect.gen(function* () {
     window.on("show", sendHiddenState);
 
     if (environment.platform === "darwin") {
+      window.on("resize", () => {
+        if (window.isFullScreen()) return;
+        const zoom = window.webContents.getZoomFactor();
+        const inset = mainWindowInset(window.getBounds().width / zoom);
+        const position = macosWindowButtonPosition(inset, zoom);
+        if (window.getWindowButtonPosition()?.x !== position.x) {
+          window.setWindowButtonPosition(position);
+        }
+      });
       // Mouse drivers can deliver Back/Forward as macOS swipe gestures instead of buttons.
       window.on("swipe", (_event, direction) => {
         const history = window.webContents.navigationHistory;
@@ -1138,7 +1156,7 @@ export const make = Effect.gen(function* () {
         window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, true);
       });
       window.on("leave-full-screen", () => {
-        syncMacosWindowButtons(window);
+        syncMacosWindowButtons(window, "main");
         window.webContents.send(WINDOW_FULLSCREEN_STATE_CHANNEL, false);
       });
     }
@@ -1198,7 +1216,7 @@ export const make = Effect.gen(function* () {
       }
       clearDevelopmentLoadRetry();
       developmentLoadRetryIndex = 0;
-      if (environment.platform === "darwin") syncMacosWindowButtons(window);
+      if (environment.platform === "darwin") syncMacosWindowButtons(window, "main");
     });
     window.webContents.on(
       "did-fail-load",
@@ -1309,7 +1327,6 @@ export const make = Effect.gen(function* () {
       {
         desktopOrigin: getDesktopOrigin(environment.isDevelopment),
         mainWebContentsId: window.webContents.id,
-        clerkFrontendApiHostname: DesktopClerk.desktopClerkFrontendApiHostname,
         devServerOrigin: Option.getOrUndefined(
           Option.map(environment.devServerUrl, (url) => url.origin),
         ),

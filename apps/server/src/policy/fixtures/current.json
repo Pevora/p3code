@@ -56,7 +56,6 @@
     "favorites": { "value": null, "locked": true },
     "ghqCloneLayout": { "value": false, "locked": true },
     "githubStarPromptDismissed": { "value": false, "locked": true },
-    "guestSharingEnabled": { "value": false, "locked": true },
     "hiddenThreadTags": { "value": [], "locked": true },
     "hideTaggedThreads": { "value": false, "locked": true },
     "idleCompaction": { "value": "off", "locked": true },
@@ -74,7 +73,6 @@
     "providerModelPreferences": { "value": null, "locked": true },
     "pullRequestMergeMethod": { "value": "squash", "locked": true },
     "removeAgentCreditsOnMerge": { "value": false, "locked": true },
-    "requireConnectDeviceApproval": { "value": true, "locked": true },
     "responseStreamingMode": { "value": "paragraph", "locked": true },
     "reviewGuideInstructions": { "value": "", "locked": true },
     "reviewGuideModelSelection": { "value": null, "locked": true },
@@ -152,7 +150,6 @@
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",
     "clients": ["desktop", "local-browser"],
-    "connect": false,
     "webhookTasks": false,
     "telemetry": false,
     "browserCookieImport": false,

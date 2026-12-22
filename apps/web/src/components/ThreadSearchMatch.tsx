@@ -35,8 +35,8 @@ export function SearchMatchHintLine(props: { hint: SearchMatchHint }) {
   const gt = useGT();
   const messages = useMessages();
   return (
-    <span className="flex min-w-0 gap-1 text-xs text-muted-foreground/85">
-      <span className="shrink-0 text-muted-foreground/70">
+    <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
+      <span className="shrink-0 text-muted-foreground">
         {gt`${{ label: searchMatchHintLabel(props.hint.field, messages) }}:`}
       </span>
       <HighlightedSearchText
@@ -57,7 +57,7 @@ export function ThreadSearchMatchExcerpt(props: {
 }) {
   const isUser = props.match.source === "user";
   return (
-    <span className="flex min-w-0 gap-1 text-xs text-muted-foreground/85">
+    <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
       <span className={cn("shrink-0", isUser ? "text-info-foreground" : "text-success-foreground")}>
         {isUser ? <T>You:</T> : <T>Agent:</T>}
       </span>

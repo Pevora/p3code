@@ -165,7 +165,7 @@ function CopyErrorButton({ text }: { text: string }) {
           size="icon-micro"
           variant="ghost-muted"
           aria-label={label}
-          className="[--control-icon-color:currentColor] rounded-md text-muted-foreground/80 hover:bg-transparent hover:text-muted-foreground"
+          className="[--control-icon-color:currentColor] rounded-md text-muted-foreground hover:bg-transparent hover:text-foreground"
           onClick={() => copyToClipboard(text)}
         />
       }

@@ -80,19 +80,9 @@ and permission claims match what the protocol can enforce.
 The bundled [`model-manifest.json`](../../apps/server/src/provider/model-manifest.json) enables
 offline startup while remote fetches from `main` update metadata between releases. A bundled
 manifest outranks the cached remote copy by `updatedAt`, so **bump `updatedAt` on every edit**.
-Declare broken-version minimums in the manifest policy rather than as driver constants. Test catalog
-and adapter semantics with synthetic model names so adding a model never requires duplicating config
-in tests.
+Declare broken-version minimums in the manifest policy rather than as driver constants.
 
-## Cross-provider traps and testing
-
-Prove adapter behavior with replay fixtures recorded from the real provider and replayed through the
-real orchestrator, adapter, and projections. Hand-written protocol frames guess at wire behavior; use
-unit tests for pure logic and failure paths a real provider cannot trigger on demand. Drive new
-adapter tests through `@t3tools/provider-testing/adapterHarness`, wire every `ProviderAdapter`
-into `@t3tools/provider-testing/adapterContract` for shared lifecycle and fault conformance, and
-reuse `@t3tools/provider-acp/testing` (`makeAcpContractDriver`, `AcpScript`) across ACP flavors
-instead of copying runtime stubs or JSON-RPC frame builders.
+## Cross-provider traps
 
 Traps that have broken multiple adapters:
 

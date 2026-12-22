@@ -65,7 +65,7 @@ export type RouteOrder = "responsive" | "saved";
 
 /**
  * "saved" waits for each route's check in saved order instead of giving direct
- * routes a shared head start, trading slower relay fallback for saved priority.
+ * routes a shared head start, trading slower fallback for saved priority.
  */
 export const ConnectionRouteOrder = Context.Reference<RouteOrder>(
   "@t3tools/client-runtime/connection/driver/ConnectionRouteOrder",
@@ -73,9 +73,9 @@ export const ConnectionRouteOrder = Context.Reference<RouteOrder>(
 );
 
 const ROUTE_CHECK_TIMEOUT_MS = 2_500;
-// Preferred direct routes share one head start, so a relay connection does not
+// Preferred direct routes share one head start, so the next route does not
 // wait the full probe timeout for a LAN the device has already left. A route
-// that misses it connects over relay, then upgrades beside the live session.
+// that misses it connects over a slower one, then upgrades beside the live session.
 const ROUTE_CHECK_HEAD_START_MS = 500;
 
 export interface ConnectionConnectOptions {
@@ -121,10 +121,7 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
   );
   const attemptScope = yield* Scope.Scope;
   let transient: ConnectionAttemptError | undefined;
-  // Kept when `transient` is set aside below, so a relay refusal never ends retries.
-  let firstTransient: ConnectionAttemptError | undefined;
   let blocked: ConnectionAttemptError | undefined;
-  let relayRefused: ConnectionAttemptError | undefined;
   const refusedRouteIds: Array<string> = [];
   // Each route gets its own scope so a half-open session closes before the next try.
   const attempt = Effect.fnUntraced(function* (route: ConnectionRoute) {
@@ -137,12 +134,7 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
     if (result._tag === "Failure") {
       if (result.failure._tag === "ConnectionTransientError") {
         transient ??= result.failure;
-        firstTransient ??= result.failure;
-      }
-      // A T3 Connect refusal cannot explain why a direct route failed.
-      else if (result.failure.hop === "relay" || result.failure.hop === "tunnel")
-        relayRefused ??= result.failure;
-      else blocked ??= result.failure;
+      } else blocked ??= result.failure;
       if (isHostCredentialRefusal(result.failure))
         refusedRouteIds.push(connectionRouteId(route.target));
     }
@@ -165,10 +157,7 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
           }),
         ),
       );
-    if (
-      routes.length === 1 &&
-      ((blocked ?? relayRefused) === undefined || transient !== undefined)
-    ) {
+    if (routes.length === 1 && (blocked === undefined || transient !== undefined)) {
       const result = yield* attemptInTier(routes[0]!);
       if (result._tag === "Success") return { ...result.success, refusedRouteIds };
       if (result.failure.reason === "unsupported") return yield* result.failure;
@@ -277,11 +266,12 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
       if (result.failure.reason === "unsupported") return yield* result.failure;
       // A route that never answered cannot explain why a host that answered refused,
       // but it must not discard a transient error already recorded before this silent attempt.
-      if (!hadTransientBefore && (blocked ?? relayRefused) !== undefined) transient = undefined;
-      // A host refusal parks the supervisor instead of retrying, so finish remaining silent
-      // routes in this tier; a relay refusal retries with silent-route rotation so breaking keeps
-      // single-attempt latency bounded.
-      if (!hadTransientBefore && blocked !== undefined) tierHasTransient = false;
+      if (!hadTransientBefore && blocked !== undefined) {
+        transient = undefined;
+        // A host refusal parks the supervisor instead of retrying, so finish the remaining
+        // silent routes in this tier.
+        tierHasTransient = false;
+      }
     }
     return undefined;
   });
@@ -308,8 +298,6 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
   return yield* (
     transient ??
     blocked ??
-    firstTransient ??
-    relayRefused ??
     new ConnectionTransientError({
       reason: "endpoint-unavailable",
       ...translatableDetail(
@@ -405,12 +393,7 @@ export const make = Effect.gen(function* () {
       use: "rpc",
       timeoutMs: ROUTE_CHECK_TIMEOUT_MS,
     }).pipe(
-      Effect.mapError((error) =>
-        mapRemoteEnvironmentError(
-          error,
-          prepared.target._tag === "SshConnectionTarget" ? "ssh" : "direct",
-        ),
-      ),
+      Effect.mapError(mapRemoteEnvironmentError),
       Effect.provideService(HttpClient.HttpClient, httpClient),
       Effect.matchEffect({
         onSuccess: () => Effect.fail(transportError),
@@ -466,13 +449,8 @@ export const make = Effect.gen(function* () {
         if (prepared.httpAuthorization?._tag === "Dpop") {
           yield* remote
             .renewDpopBeforeExpiry({
-              expectedEnvironmentId: prepared.environmentId,
               expiresAtEpochMs: prepared.httpAuthorization.expiresAtEpochMs,
-              ...(prepared.httpAuthorization.directConnection
-                ? { directConnection: prepared.httpAuthorization.directConnection }
-                : prepared.target._tag === "RelayConnectionTarget"
-                  ? {}
-                  : { directHttpBaseUrl: prepared.httpBaseUrl }),
+              connection: prepared.httpAuthorization.directConnection,
             })
             .pipe(
               Effect.catch((error) =>

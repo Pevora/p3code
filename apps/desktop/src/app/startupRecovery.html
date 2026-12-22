@@ -12,6 +12,7 @@
         color-scheme: light dark;
         --bg: #fcf9f0;
         --fg: #0b0d12;
+        --on-fg: #fff;
         --muted: #5b606b;
         --line: #e2e4e9;
         --code: #fff;
@@ -20,6 +21,7 @@
         :root {
           --bg: #0c1015;
           --fg: #edf1f6;
+          --on-fg: #0c1015;
           --muted: #9ca4b0;
           --line: #3a424e;
           --code: #181d25;
@@ -69,9 +71,9 @@
         padding: 6px 16px;
       }
       .button.primary {
-        background: #1c632f;
-        color: #fff;
-        border-color: #1c632f;
+        background: var(--fg);
+        color: var(--on-fg);
+        border-color: var(--fg);
       }
       pre {
         flex: 1;

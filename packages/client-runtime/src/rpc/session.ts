@@ -47,7 +47,7 @@ import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Socket from "effect/socket/Socket";
 
 import { makeWsRpcProtocolClient, PING_TIMEOUT, type WsRpcProtocolClient } from "./protocol.ts";
-import { NETWORK_BLOCKING_HINT, UNRESPONSIVE_HOST_HINT } from "../errors/network.ts";
+import { UNRESPONSIVE_HOST_HINT } from "../errors/network.ts";
 import type {
   ConnectionAttemptError,
   ConnectionTarget,
@@ -411,7 +411,6 @@ const PING_TIMEOUT_SECONDS = Duration.toSeconds(PING_TIMEOUT);
 
 function mapSessionRpcError(
   error: InitialConfigError | ProbeError | ServerConfigSubscriptionError | ConnectionAttemptError,
-  via: "relay" | "direct",
   socketFailure: () => ConnectionTransientError,
 ): ConnectionAttemptError {
   switch (error._tag) {
@@ -423,7 +422,6 @@ function mapSessionRpcError(
         reason: "permission",
         detail: error.message,
         hop: "server",
-        via,
       });
     case "KeybindingsConfigParseError":
     case "ServerSettingsError":
@@ -431,7 +429,6 @@ function mapSessionRpcError(
         reason: "remote-unavailable",
         detail: error.message,
         hop: "server",
-        via,
       });
     case "RpcClientError":
       return isSocketErrorReason(error.reason)
@@ -439,14 +436,9 @@ function mapSessionRpcError(
         : new ConnectionTransientErrorClass({
             reason: "transport",
             detail: error.message,
-            ...socketFailureLocation(via),
+            hop: "server" as const,
           });
   }
-}
-
-/** Over T3 Connect the relay already reached the host, so a socket that drops failed between this device and the tunnel. */
-function socketFailureLocation(via: "relay" | "direct") {
-  return { hop: via === "relay" ? "tunnel" : "server", via } as const;
 }
 
 /** @public */
@@ -531,7 +523,6 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
           Effect.forkScoped({ startImmediately: true }),
         )
       : undefined;
-    const via = connection.target._tag === "RelayConnectionTarget" ? "relay" : "direct";
     yield* Effect.annotateCurrentSpan({
       "connection.environment.id": connection.environmentId,
     });
@@ -542,13 +533,9 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
     const socketFailure = () =>
       new ConnectionTransientErrorClass({
         reason: "transport",
-        // The network hint only fits a socket that never opened. Once it
-        // opened, the path worked, and a host that goes quiet is more
-        // often overloaded or asleep than blocked.
         ...(!Deferred.isDoneUnsafe(connected)
           ? translatableDetail(
               msg`${{ host: connection.label }} could not establish a WebSocket connection.`,
-              ...(via === "relay" ? [NETWORK_BLOCKING_HINT] : []),
             )
           : pingTimedOut
             ? translatableDetail(
@@ -556,10 +543,10 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
                 UNRESPONSIVE_HOST_HINT,
               )
             : translatableDetail(msg`${{ host: connection.label }} disconnected.`)),
-        ...socketFailureLocation(via),
+        hop: "server" as const,
       });
     const mapRpcError = (error: Parameters<typeof mapSessionRpcError>[0]) =>
-      mapSessionRpcError(error, via, socketFailure);
+      mapSessionRpcError(error, socketFailure);
     let effectiveAckWindow = resolveAckWindow(connection.descriptor?.capabilities.wsAckWindow);
     const byteWindowedRequests = new Set<string>();
     const ackedChunksByRequest = new Map<string, number>();
@@ -967,7 +954,6 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
                           msg`${{ host: connection.label }} sent a server configuration update this client could not read.`,
                         ),
                         hop: "server",
-                        via,
                       })
                     : new ConnectionBlockedError({
                         reason: "unsupported",
@@ -976,7 +962,6 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
                           msg("Update the client and server to compatible versions."),
                         ),
                         hop: "server",
-                        via,
                       }),
                 ),
               ),

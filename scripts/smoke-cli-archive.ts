@@ -100,8 +100,6 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
   const bundledLibatomic = path.join(contentDir, "lib/libatomic.so.1");
   for (const required of [
     executable,
-    path.join(contentDir, "client/index.html"),
-    path.join(contentDir, "client/.vite/manifest.json"),
     ...(platform === "linux" ? [bundledLibatomic, `${bundledLibatomic}.LICENSE`] : []),
   ]) {
     if (!(yield* fs.exists(required))) {
@@ -149,32 +147,29 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
   const port = yield* net.findAvailablePort(47700);
   const home = path.join(scratch, "home");
   const server = yield* spawner.spawn(
-    ChildProcess.make(
-      executable,
-      ["serve", "--host", "127.0.0.1", "--port", String(port), "--no-browser"],
-      {
-        cwd: contentDir,
-        env: {
-          PATH: "",
-          HOME: home,
-          USERPROFILE: home,
-          TMPDIR: scratch,
-          TEMP: scratch,
-          T3CODE_HOME: home,
-          // The archive has a release channel built in, so its events would
-          // look like a real new install.
-          T3CODE_TELEMETRY_ENABLED: "false",
-        },
-        extendEnv: false,
+    ChildProcess.make(executable, ["serve", "--host", "127.0.0.1", "--port", String(port)], {
+      cwd: contentDir,
+      env: {
+        PATH: "",
+        HOME: home,
+        USERPROFILE: home,
+        TMPDIR: scratch,
+        TEMP: scratch,
+        T3CODE_HOME: home,
+        // The archive has a release channel built in, so its events would
+        // look like a real new install.
+        T3CODE_TELEMETRY_ENABLED: "false",
       },
-    ),
+      extendEnv: false,
+    }),
   );
   const output = yield* Effect.forkScoped(
     Effect.all([collect(server.stdout), collect(server.stderr)]),
   );
   const httpClient = yield* HttpClient.HttpClient;
   // Probes can hang during server initialization; bound each request as SSH readiness does.
-  const probe = httpClient.execute(HttpClientRequest.get(`http://127.0.0.1:${String(port)}/`)).pipe(
+  const readinessUrl = `http://127.0.0.1:${String(port)}/.well-known/t3/environment`;
+  const probe = httpClient.execute(HttpClientRequest.get(readinessUrl)).pipe(
     Effect.map((response) => response.status === 200),
     Effect.timeout(Duration.seconds(2)),
     Effect.orElseSucceed(() => false),
@@ -198,7 +193,7 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
   if (!ready) {
     return yield* new CliArchiveSmokeError({
       step: "serving from the extracted archive",
-      detail: `no 200 from / within 30s\n${stdout}${stderr}`,
+      detail: `no 200 from ${readinessUrl} within 30s\n${stdout}${stderr}`,
     });
   }
   yield* Effect.log(

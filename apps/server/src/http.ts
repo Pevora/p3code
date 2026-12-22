@@ -69,10 +69,10 @@ import {
   storeAttachmentUpload,
   validateAttachmentUploadToken,
 } from "./assets/AttachmentUpload.ts";
+import { rawAsset } from "./rawAsset.ts";
 import * as BrowserTraceCollector from "./observability/BrowserTraceCollector.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
 import { isDirectRouteRequest } from "./auth/utils.ts";
-import { traceRelayRequest } from "./cloud/traceRelayRequest.ts";
 import {
   annotateEnvironmentRequest,
   failEnvironmentScopeRequired,
@@ -721,7 +721,7 @@ export const layerServerEnvironmentHttpApi = HttpApiBuilder.group(
       Effect.fn("environment.metadata.descriptor")(function* (args) {
         yield* annotateEnvironmentRequest(args.endpoint.identifier);
         return yield* serverEnvironment.getDescriptor;
-      }, traceRelayRequest),
+      }),
     );
   }),
 );
@@ -994,8 +994,7 @@ const decodeBuildManifest = Schema.decodeUnknownEffect(
 
 const loadImmutableBuildAssets = Effect.gen(function* () {
   const config = yield* ServerConfig.ServerConfig;
-  const staticDir =
-    config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);
+  const staticDir = config.devUrl ? yield* ServerConfig.resolveDevStaticDir() : undefined;
   if (!staticDir) return new Set<string>();
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -1049,6 +1048,9 @@ const SPA_FRAME_HEADERS = {
   "X-Frame-Options": "DENY",
 };
 
+// A pairing link opened in a browser lands here: only the desktop app can use it.
+const OPEN_IN_APP_PAGE = rawAsset("openInApp.raw.html");
+
 const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
   function* (
     immutableBuildAssets: ReadonlySet<string>,
@@ -1065,19 +1067,26 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
     }
 
     const config = yield* ServerConfig.ServerConfig;
-    if (config.devUrl && isDevProxiedPath(url.value.pathname)) {
+    if (!config.devUrl) {
+      return HttpServerResponse.text(OPEN_IN_APP_PAGE, {
+        status: 404,
+        contentType: "text/html; charset=utf-8",
+        headers: { "Cache-Control": "no-store", ...SPA_FRAME_HEADERS },
+      });
+    }
+    if (isDevProxiedPath(url.value.pathname)) {
       return HttpServerResponse.text("Not Found", { status: 404 });
     }
 
-    if (config.devUrl && isLoopbackHostname(url.value.hostname)) {
+    // A dev URL on this server's own address asks it to serve the built UI itself.
+    if (isLoopbackHostname(url.value.hostname) && url.value.host !== config.devUrl.host) {
       return HttpServerResponse.redirect(resolveDevRedirectUrl(config.devUrl, url.value), {
         status: 302,
       });
     }
 
-    const staticDir =
-      config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);
-    if (!staticDir && config.devUrl) {
+    const staticDir = yield* ServerConfig.resolveDevStaticDir();
+    if (!staticDir) {
       // `vp run dev --share --built` prints the pairing URL before its first
       // web build lands in apps/web/dist. Reload until it does.
       return HttpServerResponse.text(
@@ -1085,12 +1094,6 @@ const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
         { status: 503, contentType: "text/html", headers: { "Retry-After": "2" } },
       );
     }
-    if (!staticDir) {
-      return HttpServerResponse.text("No static directory configured and no dev URL set.", {
-        status: 503,
-      });
-    }
-
     const path = yield* Path.Path;
     const staticRoot = path.resolve(staticDir);
     const staticRequestPath = url.value.pathname === "/" ? "/index.html" : url.value.pathname;

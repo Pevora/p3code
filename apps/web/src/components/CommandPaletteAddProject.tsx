@@ -143,7 +143,7 @@ export function NewProjectSummary(props: {
             </span>
           }
           description={
-            <span className="truncate text-muted-foreground/85 text-xs">
+            <span className="truncate text-muted-foreground text-xs">
               {props.name.length > 0
                 ? environment === null
                   ? gt`Creates ${{ path: props.pathPreview }}`
@@ -179,7 +179,7 @@ export function RemoteRepositorySummary(props: {
             </span>
           }
           description={
-            <span className="truncate text-muted-foreground/85 text-xs">{props.description}</span>
+            <span className="truncate text-muted-foreground text-xs">{props.description}</span>
           }
         />
       </div>

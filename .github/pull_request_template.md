@@ -17,13 +17,12 @@ explain why those changes are needed for the same fix. Split independent fixes. 
 
 ## Surfaces
 
-<!-- For each client line, say "done", or name the feature left out and the reason in
-docs/internals/18_client-parity.md that applies ("Electron pop-out").
+<!-- Say where the change works (docs/internals/18_client-parity.md) and name anything left out and why.
 The client-runtime and agents lines may say why none was needed ("rendering only", "no new capability").
-A follow-up, "deferred", "separate PR" or "N/A" is not a reason: every client ships in this PR.
-Delete this section only when the PR touches no client, contract or user-triggered capability. -->
+A follow-up, "deferred", "separate PR" or "N/A" is not a reason.
+Delete this section only when the PR touches no UI, contract or user-triggered capability. -->
 
-- Web / desktop:
+- Desktop app, local and remote environments:
 - Shared logic in `client-runtime`:
 - Agents (MCP tool):
 
@@ -35,11 +34,8 @@ this PR, link the request. -->
 
 ## Verification
 
-<!-- Describe the focused tests or manual checks you ran and the observed results
-for the changed behavior. Ephemeral repro output or before/after captures satisfy
-verification when a narrow fix does not warrant a permanent CI test ("Tests kept: none"
-is fine). State anything you could not check. "Tests pass" alone is insufficient;
-broad repo-wide checks are not required.
+<!-- Describe the checks you ran and the observed results for the changed behavior,
+such as repro output or before/after captures. State anything you could not check.
 
 For UI changes, include clear before/after screenshots. Include a short recording
 when motion, timing, transitions, or interaction details are needed to demonstrate

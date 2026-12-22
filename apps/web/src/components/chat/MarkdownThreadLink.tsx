@@ -29,7 +29,7 @@ import { UnresolvedChip } from "../contextChipParts";
 import { ThreadContextChip } from "../ThreadContextChip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
-/** Origins whose thread routes show as chips: this page's, the hosted app's, the message's server's. */
+/** Origins whose thread routes show as chips: this page's, the message's server's. */
 export const threadLinkOrigins = (environmentId: EnvironmentId | null) => [
   window.location.origin,
   linkOrigin() ?? "",

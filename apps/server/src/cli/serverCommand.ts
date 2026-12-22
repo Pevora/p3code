@@ -37,7 +37,6 @@ class IncompatibleDatabaseError extends Schema.TaggedError<IncompatibleDatabaseE
 const runServerCommand = Effect.fnUntraced(function* (
   flags: CliServerFlags,
   options?: {
-    readonly startupPresentation?: ServerConfig.StartupPresentation;
     readonly forceAutoBootstrapProjectFromCwd?: boolean;
     readonly rejectRunningServer?: boolean;
   },
@@ -105,15 +104,14 @@ export const startCommand = Command.make("start", { ...sharedServerCommandFlags 
 const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCommandFlags;
 
 export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
-  Command.withShortDescription("Run P3 Code in this terminal, with no browser."),
+  Command.withShortDescription("Run P3 Code in this terminal for desktop apps on other machines."),
   Command.withDescription(
-    "Run P3 Code in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `p3 pair`. To set up access from your other devices, run `p3 up`.",
+    "Run P3 Code in this terminal and print pairing details for a desktop app. The background service runs this too, without printing them: pair with `p3 pair`. To set up access from your other devices, run `p3 up`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(
       { ...flags, autoBootstrapProjectFromCwd: Option.none() },
       {
-        startupPresentation: "headless",
         forceAutoBootstrapProjectFromCwd: false,
       },
     ),

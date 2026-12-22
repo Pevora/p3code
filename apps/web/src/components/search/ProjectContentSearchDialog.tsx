@@ -301,7 +301,7 @@ function OpenContentSearchDialog(props: {
                     onClick={() => openMatch(match)}
                   >
                     <span
-                      className="shrink-0 text-right tabular-nums text-muted-foreground/70"
+                      className="shrink-0 text-right tabular-nums text-muted-foreground"
                       style={{ width: lineNumberWidth }}
                     >
                       {match.lineNumber}

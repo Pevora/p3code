@@ -179,7 +179,7 @@ export function DiffCommentAnnotation({
         />
       </TextFieldDictationCover>
       <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="mr-auto text-3xs text-muted-foreground/70">
+        <span className="mr-auto text-3xs text-muted-foreground">
           {gt`${{ shortcut }} to send`}
         </span>
         {speech ? <TextFieldSpeechControls speech={speech} disabled={pending} /> : null}

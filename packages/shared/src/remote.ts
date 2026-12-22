@@ -5,6 +5,7 @@ import { parseUrl } from "./url.ts";
 const PAIRING_TOKEN_PARAM = "token";
 const HOSTED_PAIRING_HOST_PARAM = "host";
 const HOSTED_PAIRING_LABEL_PARAM = "label";
+const AGENT_SIGN_IN_APP_LINK_PARAM = "url";
 const PAIRING_APP_LINK_PARAM = "pairingUrl";
 const APP_LINK_PROTOCOL = /^[pt]3code(?:-[a-z]+)?:$/;
 const SUPPORTED_REMOTE_BACKEND_PROTOCOLS = new Set(["http:", "https:", "ws:", "wss:"]);
@@ -200,6 +201,18 @@ export const readPairingAppLink = (value: string): string | null => {
   if (!APP_LINK_PROTOCOL.test(url.protocol) || url.host !== "pair") return null;
   if (url.pathname !== "" && url.pathname !== "/") return null;
   return url.searchParams.get(PAIRING_APP_LINK_PARAM)?.trim() || null;
+};
+
+/** Hands an outside agent's sign-in, opened in a browser, to the desktop app for approval. */
+export const buildAgentSignInAppLink = (authorizeUrl: string): string =>
+  `p3code://connect-agent?${new URLSearchParams([[AGENT_SIGN_IN_APP_LINK_PARAM, authorizeUrl]])}`;
+
+/** Reads the authorize URL from a `p3code://connect-agent` link on any app channel scheme. */
+export const readAgentSignInAppLink = (value: string): string | null => {
+  const url = parseUrl(value);
+  if (!url || !APP_LINK_PROTOCOL.test(url.protocol) || url.host !== "connect-agent") return null;
+  if (url.pathname !== "" && url.pathname !== "/") return null;
+  return url.searchParams.get(AGENT_SIGN_IN_APP_LINK_PARAM)?.trim() || null;
 };
 
 export const resolveRemotePairingTarget = (input: {

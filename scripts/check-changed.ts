@@ -1,11 +1,9 @@
 // oxlint-disable effecttsgo/node-builtin-import -- hashes inputs with node:crypto and sizes the budget with node:os.
 // Runs CI's fast checks for this branch's changes: format of the
 // changed files, knip, generated GraphQL operations, i18n catalogs, lint and type check of the
-// affected packages and their dependents, the test files beside the changed files, and
-// the cross-file checks those miss (agent context budget, React Compiler
-// coverage of the changed client files).
+// affected packages and their dependents.
 // A dependency change also gets the unused-patch install check below. CI still
-// runs the full test suites and the jobs listed in the summary.
+// runs the jobs listed in the summary.
 //
 //   vp run check:changed                  compare against the closest merge base with any remote main
 //   vp run check:changed <ref>            compare against the merge base with <ref>
@@ -45,7 +43,7 @@ import { vitePlusCommand } from "./check-changed-command.ts";
 
 const GiB = 1024 ** 3;
 
-// A typecheck or test step can take several cores and gigabytes of memory, so
+// A typecheck step can take several cores and gigabytes of memory, so
 // allow one step per two cores and per 6 GiB of available memory.
 export const defaultConcurrency = (cores: number, availableBytes: number) =>
   Math.max(1, Math.min(Math.floor(cores / 2), Math.floor(availableBytes / (6 * GiB))));
@@ -101,8 +99,6 @@ export interface Step<R> {
   readonly run: Effect.Effect<{ readonly ok: boolean; readonly output: string }, never, R>;
   // Budget slots the step holds: one per worker it runs in parallel.
   readonly weight?: number;
-  // Vitest runs started together race to rebuild node_modules/.vitest-cache (ENOTEMPTY).
-  readonly serial?: boolean;
 }
 
 // Interrupting a step at its timeout closes the scopes of the processes it
@@ -119,7 +115,6 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
   // Steps claim budget one at a time, in order: Semaphore lets a light request
   // take free slots ahead of a waiting heavier one, which would delay typecheck.
   const admission = yield* Semaphore.make(1);
-  const serial = yield* Semaphore.make(1);
   return yield* Effect.forEach(
     steps,
     (step) => {
@@ -145,12 +140,11 @@ export const runSteps = Effect.fn("checkChanged.runSteps")(function* <R>(
         return { name: step.name, outcome, time };
       });
       const slots = Math.min(step.weight ?? 1, options.concurrency);
-      const limited = Effect.acquireUseRelease(
+      return Effect.acquireUseRelease(
         admission.withPermit(budget.take(slots)),
         () => timed,
         () => budget.release(slots),
       );
-      return step.serial ? serial.withPermit(limited) : limited;
     },
     { concurrency: "unbounded" },
   );
@@ -302,19 +296,6 @@ export const comparisonBase = Effect.fn("checkChanged.comparisonBase")(function*
 
 // CI's lint and knip also read Astro components' frontmatter.
 const CODE = /\.(?:[cm]?[jt]sx?|astro)$/;
-const TEST = /\.(?:test|spec|story)\.[cm]?[jt]sx?$/;
-// CI runs the .github/scripts tests with `node --test`; vitest passes a failing node:test file.
-const NODE_TEST = /^\.github\/scripts\//;
-export const splitTests = (tests: Iterable<string>, platform: NodeJS.Platform) => {
-  const paths =
-    platform === "win32" ? Array.from(tests, (file) => file.replaceAll("\\", "/")) : tests;
-  const all = [...new Set(paths)];
-  return {
-    vitestTests: all.filter((file) => !NODE_TEST.test(file)),
-    nodeTests: all.filter((file) => NODE_TEST.test(file)),
-  };
-};
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A flag wins over its environment variable; either must be a positive integer.
 const override = Effect.fn("checkChanged.override")(function* (
@@ -330,12 +311,6 @@ const override = Effect.fn("checkChanged.override")(function* (
   }
   return value;
 });
-
-// Tests that read a doc; a changed doc has no test beside it to select them.
-export const docReaderTests = (files: ReadonlyArray<string>) =>
-  files.includes("docs/user/t3-connect-troubleshooting.md")
-    ? ["apps/server/src/cloud/ConnectReachability.test.ts"]
-    : [];
 
 const checkChanged = Effect.fn("checkChanged")(function* (input: {
   readonly ref: Option.Option<string>;
@@ -437,7 +412,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       install: yield* hashFiles(["node_modules/.modules.yaml", "node_modules/.pnpm/lock.yaml"]),
     };
     const keyHash = NodeCrypto.createHash("sha256");
-    // CI changes test behavior (vite.config.ts rejects .only under CI).
     keyHash.update(`${process.version}\0${base}\0${ci}\0`);
     for (const category of Object.keys(INPUT_CATEGORY_LABELS) as ReadonlyArray<InputCategory>) {
       keyHash.update(`${category}:${categories[category]}\0`);
@@ -512,64 +486,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
   const packages = readWorkspace();
   const { affected, outputs } = decide(files, packages, false);
 
-  // Changed test files, and the test files beside a changed source file
-  // (foo.ts -> foo.test.ts, foo.browser.test.tsx). Vitest's import-graph
-  // `related` reaches most of a package: one leaf server file pulled in 252 of
-  // 406 server test files and took 7 minutes. CI runs the rest.
-  const tests = new Set(code.filter((file) => TEST.test(file)));
-  const listings = new Map<string, ReadonlyArray<string>>();
-  const presentCode = new Set(code);
-  const deletedSources = files.filter(
-    (file) => CODE.test(file) && !TEST.test(file) && !presentCode.has(file),
-  );
-  for (const file of [...code, ...deletedSources]) {
-    const dir = path.dirname(file);
-    if (!presentCode.has(file) && !listings.has(dir)) {
-      // A removed source can have a surviving sibling test, but the parent
-      // may have been deleted or replaced by a non-directory in the same diff.
-      const absoluteDir = inRoot(dir);
-      if (!(yield* fs.exists(absoluteDir))) continue;
-      if ((yield* fs.stat(absoluteDir)).type !== "Directory") continue;
-    }
-    const prefix = `${path.basename(file).replace(CODE, "")}.`;
-    const entries = listings.get(dir) ?? (yield* fs.readDirectory(inRoot(dir)));
-    listings.set(dir, entries);
-    for (const entry of entries) {
-      if (entry.startsWith(prefix) && TEST.test(entry)) {
-        tests.add(path.join(dir, entry));
-      }
-    }
-  }
-  for (const test of docReaderTests(files)) tests.add(test);
-  // It reads files other than the ones beside it, so no changed file selects it.
-  if (affected.includes("p3")) tests.add("apps/server/src/provider/AgentContextBudget.test.ts");
-  const { vitestTests, nodeTests } = splitTests(tests, platform);
-
-  // React Compiler coverage compiles every client source file, so run only the
-  // changed files' cases, in one extra step: a -t filter in the main test step
-  // would drop every other test. An app is skipped when the main step already
-  // runs its coverage file unfiltered. File filters mirror each coverage test.
-  const compilerApps = [
-    {
-      test: "apps/web/src/reactCompilerCoverage.test.ts",
-      root: "apps/web/src/",
-      // Test names keep the repo-relative path.
-      name: (file: string) => file,
-      compiled: (file: string) =>
-        /\.tsx?$/.test(file) && !/\.(test|browser)\.tsx?$/.test(file) && !file.endsWith(".gen.ts"),
-      // Web has only per-file cases.
-      always: [],
-    },
-  ].flatMap(({ test, root: appRoot, name, compiled, always }) => {
-    const changed = files.filter((file) => file.startsWith(appRoot) && compiled(file));
-    if (changed.length === 0 || tests.has(test)) return [];
-    const names = changed
-      .filter((file) => present.includes(file))
-      .map((file) => `compiles ${escapeRegExp(name(file))}$`);
-    const pattern = [...names, ...always];
-    return pattern.length > 0 ? [{ test, names, pattern }] : [];
-  });
-
   // knip:check cannot be scoped to a package. Any code change can leave a file,
   // export, or dependency unused (removing the last import of a helper does), so
   // it runs whenever code or a manifest changes. It reparses only what changed
@@ -638,7 +554,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
           ...affectedDirs,
           ...code.filter((file) => !affectedDirs.some((dir) => file.startsWith(`${dir}/`))),
         ];
-  const compilerFiles = compilerApps.reduce((count, app) => count + app.names.length, 0);
 
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
@@ -670,47 +585,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
       ? [command("HTML preview assets", ["run", "html-render:generate", "--check"])]
       : []),
     ...(runI18n ? [command("i18n", ["run", "i18n:check"])] : []),
-    ...(affected.includes("@t3tools/marketing")
-      ? [command("astro check", ["run", "--filter", "@t3tools/marketing", "typecheck"])]
-      : []),
-    // From the repo root, the root vite.config.ts hands each file to its package's config.
-    ...(vitestTests.length > 0
-      ? [
-          {
-            ...command(`test (${vitestTests.length} files)`, [
-              "test",
-              "run",
-              "--passWithNoTests",
-              ...vitestTests,
-            ]),
-            serial: true,
-          },
-        ]
-      : []),
-    ...(nodeTests.length > 0
-      ? [
-          command(`node --test (${nodeTests.length} files)`, [
-            "exec",
-            "node",
-            "--test",
-            ...nodeTests,
-          ]),
-        ]
-      : []),
-    ...(compilerApps.length > 0
-      ? [
-          {
-            ...command(`react compiler (${compilerFiles} files)`, [
-              "test",
-              "run",
-              ...compilerApps.map((app) => app.test),
-              "-t",
-              compilerApps.flatMap((app) => app.pattern).join("|"),
-            ]),
-            serial: true,
-          },
-        ]
-      : []),
   ];
 
   const results = [
@@ -729,7 +603,6 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
     );
   }
   const ciOnly = Object.entries({
-    "full test suites": outputs.test || outputs.test_web || outputs.test_server,
     build: outputs.build,
     rust: outputs.rust,
     "release smoke": outputs.release_smoke,

@@ -19,7 +19,7 @@
   </a>
 </p>
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then pick it up from the desktop app on another computer.
 
 It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
 
@@ -27,7 +27,7 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 - **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
 - **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads.
+- **One desktop app.** macOS, Windows, and Linux. Every computer you connect shows the same threads.
 - **Remote ready.** Run agents on any machine. Connect over your [local network, Tailscale, or SSH](./docs/user/remote-access.md).
 - **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
 - **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
@@ -41,7 +41,7 @@ Download P3 Code for macOS, Windows, or Linux from [Releases](https://github.com
 
 ### Command line
 
-This installs the `p3` command. Run `p3` to start the server and open the web app.
+This installs the `p3` command. Run `p3` to start a server that a desktop app can connect to.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Pevora/p3code/main/scripts/install.sh | sh
@@ -52,10 +52,6 @@ On Windows, in PowerShell:
 ```powershell
 irm https://raw.githubusercontent.com/Pevora/p3code/main/scripts/install.ps1 | iex
 ```
-
-### Phone
-
-Open your server in the phone's browser. Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
 
 ### Sign in to an agent
 
@@ -72,7 +68,7 @@ We wanted something performant, remote-ready, and truly open. If we ever go the 
 ## Documentation
 
 - [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
+- [Remote access from another computer](./docs/user/remote-access.md)
 - [Permission modes](./docs/user/permission-modes.md)
 - [Source control](./docs/user/source-control.md)
 - [Connect outside agents over MCP](./docs/user/outside-agents.md)

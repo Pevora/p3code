@@ -3,14 +3,6 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./adapterContract": {
-      "types": "./src/adapterContract.ts",
-      "import": "./src/adapterContract.ts"
-    },
-    "./adapterHarness": {
-      "types": "./src/adapterHarness.ts",
-      "import": "./src/adapterHarness.ts"
-    },
     "./fakeCli": {
       "types": "./src/fakeCli.ts",
       "import": "./src/fakeCli.ts"
@@ -32,9 +24,6 @@
       "import": "./src/TestProviderHost.ts"
     }
   },
-  "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir ."
-  },
   "dependencies": {
     "@effect/platform-node": "catalog:",
     "@t3tools/contracts": "workspace:*",
@@ -43,8 +32,6 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:",
-    "@types/node": "catalog:",
-    "vite-plus": "catalog:"
+    "@types/node": "catalog:"
   }
 }

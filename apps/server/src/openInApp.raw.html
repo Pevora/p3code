@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>P3 Code</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #fcf9f0;
+        --surface: #ffffff;
+        --text: #0b0d12;
+        --muted: #5b606b;
+        --border: #e2e4e9;
+        --mark: #1c632f;
+        --accent: #1c632f;
+        --on-text: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c1015;
+          --surface: #181d25;
+          --text: #edf1f6;
+          --muted: #9ca4b0;
+          --border: #3a424e;
+          --mark: #ffffff;
+          --accent: #43be98;
+          --on-text: #0c1015;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 32px 16px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          400 16px/1.6 Poppins,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        width: min(100%, 440px);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.25;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      p + p {
+        margin-top: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Open this in P3 Code</h1>
+      <p>This is a P3 Code server. It works with the P3 Code desktop app, not a browser.</p>
+      <p>
+        To connect, copy this page's address, then paste it in the app under Settings, Connections,
+        Add environment.
+      </p>
+    </main>
+  </body>
+</html>

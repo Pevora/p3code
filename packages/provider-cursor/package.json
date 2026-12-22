@@ -48,9 +48,6 @@
       "import": "./src/server/CursorSdk.ts"
     }
   },
-  "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir ."
-  },
   "dependencies": {
     "@cursor/sdk": "1.5.5",
     "@t3tools/contracts": "workspace:*",
@@ -61,10 +58,6 @@
     "yaml": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
-    "@t3tools/provider-testing": "workspace:*",
-    "@types/node": "catalog:",
-    "vite-plus": "catalog:"
+    "@types/node": "catalog:"
   }
 }

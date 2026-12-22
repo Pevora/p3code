@@ -1,4 +1,4 @@
-import { getPairingTokenFromUrl, setPairingTokenOnUrl } from "@t3tools/shared/remote";
+import { getPairingTokenFromUrl } from "@t3tools/shared/remote";
 
 export interface HostedPairingRequest {
   readonly host: string;
@@ -6,56 +6,11 @@ export interface HostedPairingRequest {
   readonly label: string;
 }
 
-export type HostedAppChannel = "latest" | "nightly";
-
-/** The hosted web app this build was configured with. P3 Code ships without one. */
-function configuredHostedAppUrl(): string | undefined {
-  return import.meta.env.VITE_HOSTED_APP_URL?.trim() || undefined;
-}
-
-/** Where copied links open: a hosted app, else this page in a browser, else the installed app. */
+/** Where copied links open: this page in a browser, else the installed app. */
 export function linkOrigin(): string | undefined {
-  return (
-    configuredHostedAppUrl() ??
-    (window.desktopBridge === undefined && /^https?:$/.test(window.location.protocol)
-      ? window.location.origin
-      : undefined)
-  );
-}
-
-function configuredBackendUrl(): string {
-  return import.meta.env.VITE_HTTP_URL?.trim() || import.meta.env.VITE_WS_URL?.trim() || "";
-}
-
-function configuredHostedAppChannel(): HostedAppChannel | null {
-  const channel = import.meta.env.VITE_HOSTED_APP_CHANNEL?.trim().toLowerCase();
-  return channel === "latest" || channel === "nightly" ? channel : null;
-}
-
-function originFromUrl(value: string): string | null {
-  try {
-    return new URL(value).origin;
-  } catch {
-    return null;
-  }
-}
-
-export function isHostedStaticApp(url?: URL): boolean {
-  if (configuredBackendUrl()) {
-    return false;
-  }
-
-  if (configuredHostedAppChannel()) {
-    return true;
-  }
-
-  if (url === undefined && (typeof window === "undefined" || window.location === undefined)) {
-    return false;
-  }
-
-  const hostedAppUrl = configuredHostedAppUrl();
-  const hostedOrigin = hostedAppUrl === undefined ? null : originFromUrl(hostedAppUrl);
-  return hostedOrigin !== null && (url ?? new URL(window.location.href)).origin === hostedOrigin;
+  return window.desktopBridge === undefined && /^https?:$/.test(window.location.protocol)
+    ? window.location.origin
+    : undefined;
 }
 
 export function readHostedPairingRequest(url: URL = new URL(window.location.href)) {
@@ -76,30 +31,4 @@ export function readHostedPairingRequest(url: URL = new URL(window.location.href
 
 export function hasHostedPairingRequest(url: URL = new URL(window.location.href)): boolean {
   return readHostedPairingRequest(url) !== null;
-}
-
-export function buildHostedPairingUrl(input: {
-  readonly host: string;
-  readonly token: string;
-  readonly label?: string | null;
-}): string | null {
-  const hostedAppUrl = configuredHostedAppUrl();
-  if (hostedAppUrl === undefined) return null;
-  const url = new URL("/pair", hostedAppUrl);
-  url.searchParams.set("host", input.host);
-
-  const label = input.label?.trim();
-  if (label) {
-    url.searchParams.set("label", label);
-  }
-
-  return setPairingTokenOnUrl(url, input.token).toString();
-}
-
-export function buildHostedChannelSelectionUrl(input: {
-  readonly channel: HostedAppChannel;
-}): string {
-  const url = new URL("/__t3code/channel", configuredHostedAppUrl() ?? window.location.origin);
-  url.searchParams.set("channel", input.channel);
-  return url.toString();
 }

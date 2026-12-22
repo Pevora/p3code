@@ -150,7 +150,7 @@ export function FileSearchResults(props: {
             <div className="flex min-w-0 items-baseline gap-2">
               <FileToolResultPath path={displayPath(group)} className="min-w-0 truncate" />
               {lines.length > 1 ? (
-                <span className="shrink-0 text-muted-foreground/60 tabular-nums">
+                <span className="shrink-0 text-muted-foreground tabular-nums">
                   {gt`${plural(
                     { count: lines.length },
                     {
@@ -161,7 +161,7 @@ export function FileSearchResults(props: {
                 </span>
               ) : null}
               {inlineNote ? (
-                <span className="shrink-0 text-muted-foreground/70">{firstNote}</span>
+                <span className="shrink-0 text-muted-foreground">{firstNote}</span>
               ) : null}
             </div>
             {lines.length > 0 ? (
@@ -169,7 +169,7 @@ export function FileSearchResults(props: {
                 {lines.map((result) => (
                   <div key={`${result.line}:${result.column ?? ""}`} className="contents">
                     <span
-                      className={cn(fileToolResultLineNumberClassName, "text-muted-foreground/45")}
+                      className={cn(fileToolResultLineNumberClassName, "text-muted-foreground")}
                     >
                       {result.line}
                     </span>

@@ -296,6 +296,9 @@ export function listManageableSettings() {
     .toSorted(([left], [right]) => left.localeCompare(right));
 }
 
+/** Settings that policies written for earlier releases may still name; nothing is left to manage. */
+const RETIRED_KEYS = new Set(["guestSharingEnabled", "requireConnectDeviceApproval"]);
+
 /** Build the overlay for a policy's settings, or describe the first entry this build cannot apply. */
 export function makeManagedSettings(
   settings: Readonly<Record<string, ManagedPolicySetting>>,
@@ -311,6 +314,7 @@ export function makeManagedSettings(
     if (head === undefined || segments.some((segment) => segment.length === 0)) {
       return { _tag: "Invalid", reason: `"${path}" is not a settings path` };
     }
+    if (RETIRED_KEYS.has(head)) continue;
     if (!(head in ServerSettings.fields) || UNMANAGEABLE_KEYS.has(head)) {
       return { _tag: "Invalid", reason: `"${path}" is not a setting this version can manage` };
     }

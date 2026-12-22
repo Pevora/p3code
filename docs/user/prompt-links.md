@@ -26,7 +26,7 @@ p3code://new?pr=owner/name/123&prompt=Fix%20the%20failing%20check
 
 ## How links open
 
-`p3code://` links open the installed desktop app. Links copied in a browser use that server's own address, so only people who can reach the server can open them.
+`p3code://` links open the installed desktop app.
 
 - **No `repo`**: Opens a no-project draft on your last-used machine.
 - **`repo`**: Opens in your most recent project for that repo (or offers **Clone** / **Use without project**).

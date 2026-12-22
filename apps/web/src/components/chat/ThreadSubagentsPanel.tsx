@@ -422,7 +422,7 @@ function RemoteSubagentRow(props: {
               dir="auto"
               className={cn(
                 "min-w-0 flex-1 truncate",
-                row.status === "failed" ? "text-destructive/90" : "text-muted-foreground/85",
+                row.status === "failed" ? "text-destructive/90" : "text-muted-foreground",
               )}
             >
               {preview}
@@ -589,7 +589,7 @@ function SubagentRowItem(props: {
                       dir="auto"
                       className={cn(
                         "min-w-0 flex-1 truncate",
-                        memberFailed ? "text-destructive/90" : "text-muted-foreground/85",
+                        memberFailed ? "text-destructive/90" : "text-muted-foreground",
                       )}
                     >
                       {detail}
@@ -692,7 +692,7 @@ function SubagentRowItem(props: {
                 <span
                   className={cn(
                     "min-w-0 flex-1 truncate",
-                    failed ? "text-destructive/90" : "text-muted-foreground/85",
+                    failed ? "text-destructive/90" : "text-muted-foreground",
                   )}
                 >
                   {modelLabel || branchLabel ? `· ${preview}` : preview}

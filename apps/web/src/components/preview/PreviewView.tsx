@@ -634,7 +634,7 @@ export function PreviewView({
           ? uploadTooLargeMessage(
               { name, sizeBytes: artifact.sizeBytes },
               maxBytes,
-              limit.indirectRoute,
+              limit.directUpload,
               messages,
             )
           : fileAttachmentTooLargeMessage(name, readableBytes, messages);

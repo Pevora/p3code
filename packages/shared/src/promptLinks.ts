@@ -253,9 +253,3 @@ export function promptLinkAppPath(value: string, hostedAppUrl?: string): string 
       : null;
   return thread ? `/${thread[1]}/${thread[2]}${url.search}` : null;
 }
-
-export function promptLinkDeepLink(appPath: string, scheme = "p3code"): string {
-  const url = new URL(appPath, "https://app.invalid");
-  const host = url.pathname === "/new" ? "new" : `threads${url.pathname}`;
-  return `${scheme}://${host}${url.search}`;
-}

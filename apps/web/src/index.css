@@ -1,5 +1,3 @@
-/* Clerk injects its component styles into the clerk layer (clerkAppearance.cssLayerName). */
-@layer theme, base, clerk, components, utilities;
 @import "tailwindcss";
 /* The terminal surface builds its DOM with utility classes from the shared package. */
 @source "../../../packages/terminal-ghostty/src";
@@ -233,6 +231,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
   --inset-shadow-control-pressed: 0 1px rgb(0 0 0 / 8%);
   --ease-drawer: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
@@ -313,6 +312,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-secondary-foreground: var(--contrast-secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-action: var(--action);
+  --color-action-foreground: var(--action-foreground);
   --color-primary: var(--primary);
   --color-primary-emphasis: var(--primary-emphasis);
   /* Pevora green is a fill. As text, outline or ring it needs the brighter accent on charcoal,
@@ -1318,6 +1319,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --primary: var(--pevora-green);
   --primary-emphasis: var(--primary);
   --primary-foreground: #ffffff;
+  /* Ink carries "act now" controls; green stays for links, selection and status. */
+  --action: var(--foreground);
+  --action-foreground: #ffffff;
   --secondary: rgb(11 13 18 / 5%);
   --secondary-foreground: var(--foreground);
   --muted: rgb(11 13 18 / 3%);
@@ -1328,9 +1332,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   /* A user turn is a green-tinted surface, so it stands off the warm canvas without a border. */
   --message-surface: color-mix(in srgb, var(--pevora-green) 9%, var(--background));
   --message-foreground: var(--foreground);
-  --message-action: var(--primary);
-  --message-action-foreground: var(--primary-foreground);
-  --message-action-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
+  --message-action: var(--action);
+  --message-action-foreground: var(--action-foreground);
+  --message-action-hover: color-mix(in srgb, var(--action) 90%, var(--background));
   --accent: rgb(11 13 18 / 5%);
   --accent-foreground: var(--foreground);
   --error: var(--color-red-600);
@@ -1349,7 +1353,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
   --read-aloud-block: color-mix(in srgb, var(--pevora-accent) 10%, transparent);
   --read-aloud-word: color-mix(in srgb, var(--pevora-accent) 34%, transparent);
-  /* Messages from a guest link, and the sidebar Request status. */
+  /* Messages sent through a guest link before those were removed. */
   --guest: var(--color-fuchsia-500);
   --guest-foreground: var(--color-fuchsia-600);
   --guest-surface: color-mix(in srgb, var(--guest) 14%, var(--message-surface));
@@ -1388,6 +1392,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --card: #181d25;
     --popover: #181d25;
     --primary-emphasis: var(--pevora-accent);
+    --action-foreground: var(--background);
     --secondary: rgb(237 241 246 / 6%);
     --muted: rgb(237 241 246 / 4%);
     --muted-foreground: #9ca4b0;
@@ -1484,6 +1489,8 @@ html[data-theme-id]:not([data-theme-id=""]) {
   --primary: var(--app-theme-message-action);
   --primary-emphasis: var(--primary);
   --primary-foreground: var(--app-theme-message-action-foreground);
+  --action: var(--app-theme-message-action);
+  --action-foreground: var(--app-theme-message-action-foreground);
   --secondary: var(--app-theme-secondary);
   --secondary-foreground: var(--app-theme-secondary-foreground);
   --muted: var(--app-theme-muted);

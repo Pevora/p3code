@@ -1,10 +1,10 @@
 # Client parity
 
-T3 Code has one client, `apps/web`. The desktop app (`apps/desktop`) wraps it and extends it through Electron IPC, and a phone uses it in the browser. This page is what authors and reviewers (AGENTS.md, the `Surface Parity` check, CodeRabbit) hold changes to.
+P3 Code ships one client: the desktop app (`apps/desktop`), an Electron shell around the UI in `apps/web`. Shipped servers serve no UI. Only a dev server serves `apps/web` to a browser, so that contributors and agents can test it without packaging the app. This page is what authors and reviewers (AGENTS.md, the `Surface Parity` check, CodeRabbit) hold changes to.
 
 ## Where a change must work
 
-A feature ships in the browser and in the desktop app in the same PR, and works at phone widths. Only Electron windows, pop-outs, and desktop install and update flows may exist on desktop alone.
+A change must work in the desktop app, against its own bundled server and against a remote environment. Keep `apps/web` running in a dev browser: anything that needs the desktop bridge degrades there instead of failing. Do not add features or polish for browser users. Layouts must hold in narrow windows and pop-outs.
 
 ## Shared logic
 

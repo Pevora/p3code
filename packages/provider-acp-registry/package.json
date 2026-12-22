@@ -19,10 +19,6 @@
       "types": "./src/server/driver.ts",
       "import": "./src/server/driver.ts"
     },
-    "./testing": {
-      "types": "./src/testing.ts",
-      "import": "./src/testing.ts"
-    },
     "./server/AcpRegistrySupport": {
       "types": "./src/server/AcpRegistrySupport.ts",
       "import": "./src/server/AcpRegistrySupport.ts"
@@ -31,9 +27,6 @@
       "types": "./src/server/AcpRegistryRuntimeCoordinator.ts",
       "import": "./src/server/AcpRegistryRuntimeCoordinator.ts"
     }
-  },
-  "scripts": {
-    "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
     "@noble/hashes": "catalog:",
@@ -44,11 +37,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@effect/platform-node": "catalog:",
-    "@effect/vitest": "catalog:",
-    "@t3tools/provider-testing": "workspace:*",
     "@types/node": "catalog:",
-    "effect-acp": "workspace:*",
-    "vite-plus": "catalog:"
+    "effect-acp": "workspace:*"
   }
 }

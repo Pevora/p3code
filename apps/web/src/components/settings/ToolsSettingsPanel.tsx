@@ -569,7 +569,7 @@ function McpServerRows({
           <div
             aria-hidden
             className={cn(
-              "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground/75 @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
+              "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
               !hasTopBanner && "rounded-t-xl",
               SUBGRID_ROW,
             )}
@@ -1282,7 +1282,7 @@ function AgentMcpServerRows({
         <div
           aria-hidden
           className={cn(
-            "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground/75 first:rounded-t-xl @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
+            "hidden border-b border-border/50 px-4 py-2 text-xs font-normal text-muted-foreground first:rounded-t-xl @min-[42rem]/tools-table:grid @min-[42rem]/tools-table:items-center",
             SUBGRID_ROW,
           )}
         >

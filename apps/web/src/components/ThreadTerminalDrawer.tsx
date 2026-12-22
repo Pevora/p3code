@@ -1704,7 +1704,7 @@ function TerminalSidebarGroup({
         >
           <GroupIcon className="size-3 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-left">{groupLabel}</span>
-          <span className="text-muted-foreground/70 text-3xs tabular-nums">{terminalCount}</span>
+          <span className="text-muted-foreground text-3xs tabular-nums">{terminalCount}</span>
         </button>
       )}
 

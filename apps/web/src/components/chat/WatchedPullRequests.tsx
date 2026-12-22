@@ -214,7 +214,7 @@ export function WatchedPullRequests({
   return (
     <section>
       <div className="flex min-h-7 items-center justify-between gap-2 px-2">
-        <h3 className="text-sm font-bold">
+        <h3 className="text-sm font-semibold">
           {gt`${plural(
             { count },
             {

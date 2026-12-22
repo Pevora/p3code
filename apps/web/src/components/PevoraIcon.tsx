@@ -42,7 +42,7 @@ export function PevoraIcon({ className, ...props }: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** The icon and lowercase wordmark. `onMedia` is for dark artwork, whatever the appearance. */
+/** The icon and P3 Code wordmark. `onMedia` is for dark artwork, whatever the appearance. */
 export function PevoraLockup({ onMedia = false }: { readonly onMedia?: boolean }) {
   return (
     <span
@@ -52,7 +52,7 @@ export function PevoraLockup({ onMedia = false }: { readonly onMedia?: boolean }
       )}
     >
       <PevoraIcon aria-hidden className={cn("h-6 w-auto shrink-0", onMedia && "text-white")} />
-      <span className="truncate">pevora</span>
+      <span className="truncate">P3 Code</span>
     </span>
   );
 }

@@ -401,11 +401,7 @@ export function SettingInheritance({
                     <span
                       className={cn(
                         "flex items-center gap-1.5 tabular-nums",
-                        layer.effective
-                          ? "text-foreground"
-                          : layer.set
-                            ? "text-muted-foreground"
-                            : "text-muted-foreground/60",
+                        layer.effective ? "text-foreground" : "text-muted-foreground",
                       )}
                     >
                       <span dir="ltr" className="max-w-32 truncate">

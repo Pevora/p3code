@@ -17,10 +17,7 @@ export class AnalyticsService extends Context.Service<
 
     readonly flush: Effect.Effect<void>;
 
-    readonly recordOwners: (
-      owners: ReadonlyArray<TelemetryOwner>,
-      observedBy: "server" | "client",
-    ) => Effect.Effect<void>;
+    readonly recordOwners: (owners: ReadonlyArray<TelemetryOwner>) => Effect.Effect<void>;
   }
 >()("t3/telemetry/AnalyticsService") {}
 

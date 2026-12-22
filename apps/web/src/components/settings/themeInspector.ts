@@ -36,6 +36,8 @@ const THEME_UTILITY_ROLES: Readonly<Partial<Record<string, ThemeColorRole>>> = {
   code: "codeBackground",
   primary: "messageAction",
   "primary-foreground": "messageActionForeground",
+  action: "messageAction",
+  "action-foreground": "messageActionForeground",
   secondary: "secondary",
   "secondary-foreground": "secondaryForeground",
   muted: "muted",

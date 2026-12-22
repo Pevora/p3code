@@ -1,6 +1,6 @@
 # Install T3 Code
 
-T3 Code runs coding agents on your computer (or server) and lets you control them from the desktop app or web app. Install T3 Code on the machine where your agents will run first.
+T3 Code runs coding agents on your computer (or server) and lets you control them from the desktop app. Install T3 Code on the machine where your agents will run first.
 
 ## Requirements
 
@@ -24,8 +24,8 @@ Set `T3CODE_CHANNEL=nightly` for nightly builds or `T3CODE_VERSION=<ver>` to pin
 
 | Task                          | Command                                                                 |
 | ----------------------------- | ----------------------------------------------------------------------- |
-| Start server and open web app | `p3` (or `p3 ./my-project`)                                             |
-| Start server without browser  | `p3 serve`                                                              |
+| Run a server in this terminal | `p3` (or `p3 ./my-project`)                                             |
+| Run one for other machines    | `p3 serve --lan`                                                        |
 | Set up remote access          | `p3 up` ([Remote access](./remote-access.md))                           |
 | Run in the background         | `p3 service install` ([Background service](./background-service.md))    |
 | Update                        | `p3 update`                                                             |
@@ -63,7 +63,7 @@ Select a WSL distro in **Settings → Sharing & access** to run agents and proje
 
 ## Providers
 
-Open **Settings → Providers** (web or desktop), select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**.
+Open **Settings → Providers**, select the environment, and enable the providers you use. Installation and sign-in always happen on the **environment's machine**.
 
 | Provider         | Install and authenticate                                                                                                                | Guide                                     |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
@@ -108,5 +108,5 @@ T3CODE_CODEX_PROBE_TIMEOUT_MS=60000 T3CODE_CLAUDE_PROBE_TIMEOUT_MS=60000 p3 serv
 - [User guide index](./README.md): overview of how T3 Code works.
 - [Working with threads](./thread-sidebar.md): start tasks and organize parallel work.
 - [Permission modes](./permission-modes.md): control when agents ask before acting.
-- [Remote access](./remote-access.md): connect from another device.
+- [Remote access](./remote-access.md): connect from another computer.
 - [Updating T3 Code](./updating.md): keep apps, servers, and providers up to date.

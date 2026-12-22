@@ -3,7 +3,7 @@
 # (dependency install, Chromium) lives in update-content.sh.
 set -euo pipefail
 
-# The Vite+ CLI is the repo task runner (vp i, vp run dev, vp test run).
+# The Vite+ CLI is the repo task runner (vp i, vp run dev).
 # Download to a file first: a curl failure inside $( ) would yield an empty
 # script and a false success. VP_NODE_MANAGER=no skips the installer's node
 # shims; Node comes from the devcontainer feature. The VP_*_DIR group (set
@@ -31,8 +31,6 @@ T3 Code devcontainer
 
   vp run dev            start server + web, then open the pairing URL it
                         prints (the bare forwarded port will not authenticate)
-  cp .env.example .env  optional: enable T3 Connect cloud features
-                        (public identifiers, not secrets)
 
 Details: docs/operations/01_devcontainer.md
 EOF

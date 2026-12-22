@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/// <reference lib="dom" />
 // Measures thread switching, right-panel cost and client memory/CPU in the real web app: a
 // production build served by a seeded server, driven by headless Chromium like a person. See
 // docs/internals/16_performance-regressions.md.
@@ -262,10 +263,24 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
     no_proxy: `${forge.env.no_proxy},storage.googleapis.com`,
   };
   const port = yield* freePort;
+  // Checkouts with this page serve the web app only to a dev URL; older ones always do.
+  const devUrl = (yield* fs.exists(path.join(serverDir, "src/openInApp.raw.html")))
+    ? ["--dev-url", `http://127.0.0.1:${port}`]
+    : [];
   const child = yield* spawner.spawn(
     ChildProcess.make(
       node,
-      ["src/bin.ts", "serve", "--base-dir", baseDir, "--port", `${port}`, "--host", "127.0.0.1"],
+      [
+        "src/bin.ts",
+        "serve",
+        "--base-dir",
+        baseDir,
+        "--port",
+        `${port}`,
+        "--host",
+        "127.0.0.1",
+        ...devUrl,
+      ],
       {
         cwd: serverDir,
         env,
