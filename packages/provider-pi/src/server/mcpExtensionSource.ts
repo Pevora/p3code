@@ -5,7 +5,10 @@ import {
   T3_CODE_ORCHESTRATION_INSTRUCTIONS,
   t3CodeOrchestrationSections,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { PULL_REQUEST_LINKING_INSTRUCTIONS } from "@t3tools/provider-core/server/runtimeInstructions";
+import {
+  COMMIT_INSTRUCTIONS,
+  PULL_REQUEST_LINKING_INSTRUCTIONS,
+} from "@t3tools/provider-core/server/runtimeInstructions";
 import { SKILL_TRAILING_PUNCTUATION } from "@t3tools/shared/composerInlineTokens";
 import { SCRIPT_PUNCTUATION } from "@t3tools/shared/markdownLinks";
 
@@ -108,6 +111,7 @@ export const piMcpConfig = {
   BROWSER_INSTRUCTIONS: T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim(),
   ORCHESTRATION_INSTRUCTIONS: T3_CODE_ORCHESTRATION_INSTRUCTIONS.trim(),
   DELEGATE_ONLY_INSTRUCTIONS: t3CodeOrchestrationSections(false).join("\n\n"),
+  COMMIT_INSTRUCTIONS,
   PULL_REQUEST_LINKING_INSTRUCTIONS,
   SERVICE_TIER_COMMAND: PI_T3_SERVICE_TIER_COMMAND,
   PREPARED_COMPACTION_COMMAND: PI_T3_PREPARED_COMPACTION_COMMAND,

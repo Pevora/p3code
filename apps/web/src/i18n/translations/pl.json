@@ -7465,18 +7465,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commit, push i ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "zgłoszenie zmian",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Opublikuj repozytorium",
   "7f15d170cbbd82d3": [
     "Push i utwórz ",
@@ -7588,7 +7576,7 @@
     " nie jest uwierzytelniony. Otwórz Ustawienia -> Kontrola wersji i zgłoszenia, aby uzyskać wskazówki konfiguracji."
   ],
   "3166aac59e03e6b1": "Zcommituj zmiany",
-  "0d2abe793e7a4c71": "Przejrzyj i potwierdź swój commit. Zostaw komunikat pusty, aby wygenerować go automatycznie.",
+  "4b7ba94821f2f8df": "Wybierz pliki do dodania i zacommitowania. Pozostaw wiadomość pustą, aby wygenerować ją automatycznie.",
   "c1899370994a56c8": "Dostawca",
   "5278f972c1aa05e9": "Repozytorium",
   "138b1600461284c3": "Podsumowanie",
@@ -7652,6 +7640,19 @@
   "303ee22b55e168c0": ["Uwzględnij ", ["path"]],
   "89a3fea6475d9385": ["Otwórz ", ["path"], " w edytorze"],
   "b8d3d9ed62bb71cf": "Zostaw puste, aby wygenerować automatycznie",
+  "a5fabacf2bbe06db": [
+    "Utworzenie ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "zgłoszenia zmian",
+        "mr": "merge requesta",
+        "other": "pull requesta"
+      }
+    ],
+    " z domyślnej gałęzi najpierw tworzy commit na nowej gałęzi."
+  ],
   "63a7449d504a9ef5": "Wykonać działanie na domyślnej gałęzi?",
   "2c9f15303f6643dd": "Dostawca",
   "662ee5f0f9e31760": "Widoczność",
@@ -7688,12 +7689,10 @@
   "52a49c91029053f0": "Folder",
   "49ab62abc64e7594": "Domyślna gałąź",
   "105f99a4e5b6c362": "Pliki",
-  "72c74536ea4cbbb4": "Gotowe",
-  "b0d6a54da63aa886": "Edytuj",
   "f780864e3218484a": "brak",
-  "df6dad594cd78417": "Wykluczone",
   "983426d3b3735ae3": "Komunikat commita (opcjonalnie)",
   "bc8c52fd255ea8d0": "Commit na nowej gałęzi",
+  "c4bc1af8d76a0aff": "Commit i push",
   "0bafdf01b3799538": "Commit",
   "2d786f6466f42ba1": "Przerwij",
   "809d74fd98dd8b0f": "Checkoutnij gałąź funkcjonalności i kontynuuj",
@@ -11701,6 +11700,47 @@
       }
     }
   ],
+  "e854133e0f9e8f29": "Pliki zmienione w tej turze",
+  "651c5eeee88f4bb0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Zmieniono ", ["formatted"], " plik"],
+        "few": ["Zmieniono ", ["formatted"], " pliki"],
+        "many": ["Zmieniono ", ["formatted"], " plików"],
+        "other": ["Zmieniono ", ["formatted"], " pliku"]
+      }
+    ]
+  ],
+  "e4c1cd10b94b1193": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Pokaż jeszcze ", ["formatted"], " plik"],
+        "few": ["Pokaż jeszcze ", ["formatted"], " pliki"],
+        "many": ["Pokaż jeszcze ", ["formatted"], " plików"],
+        "other": ["Pokaż jeszcze ", ["formatted"], " pliku"]
+      }
+    ]
+  ],
+  "50f9aeca4da80dd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Jeszcze ", ["formatted"], " plik nie jest tu wymieniony."],
+        "few": ["Jeszcze ", ["formatted"], " pliki nie są tu wymienione."],
+        "many": ["Jeszcze ", ["formatted"], " plików nie jest tu wymienionych."],
+        "other": ["Jeszcze ", ["formatted"], " pliku nie jest tu wymienione."]
+      }
+    ]
+  ],
+  "55df252e6a05fc6c": "Otwórz w panelu diff",
+  "eedfabd156ef0b1d": "Pokaż mniej plików",
+  "e37806ef08bdf493": "Ten diff jest za duży, aby go tu pokazać.",
+  "482896299bc8b70e": "Brak zmian tekstowych do pokazania. Plik może być binarny, mieć zmienioną nazwę lub tylko białe znaki.",
   "08e4f118ba567126": "Oczekiwanie na ponowną próbę",
   "46119b67f9a0235a": ["Wznawia się ", ["time"]],
   "d476966d0432c477": ["Reset ", ["time"]],
@@ -14443,7 +14483,6 @@
   "23185f14edb9c8ae": "Odrzuć oczekujące komentarze do wierszy",
   "9864e63ca4ff358a": "Zamknij edytor",
   "29fb3b6df867952f": "Skomentuj",
-  "ea920c951eb5d3d8": "Rozwiąż konflikty",
   "d5c847f276c0b2f0": [["label"], ": host scali to sam, gdy jego wymagania zostaną spełnione"],
   "4e4c2216dece760d": "Włączanie...",
   "5bfd2fec5d870931": "Zatwierdzanie...",
@@ -15061,6 +15100,8 @@
   "9dde74668b73ad29": "Odpowiedz",
   "0bfeccb3889fefd7": "Skomentuj",
   "c92c71007261fb79": "Przesłano przegląd",
+  "d7660fb77b53e947": "Zrecenzuj z AI",
+  "91f228b0e6bebb53": "Rozwiąż konflikty z AI",
   "1549a5d96bbb3b25": "Zatwierdź",
   "f398801cdffd7c63": "Zatwierdzono przez Ciebie",
   "7a05b13179a956f4": "Bez uprawnień do zapisu Twoje zatwierdzenie jest widoczne, ale nie liczy się do wymaganych przeglądów.",

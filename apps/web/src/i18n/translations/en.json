@@ -6610,18 +6610,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commit, push & ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "change request",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publish repository",
   "7f15d170cbbd82d3": [
     "Push & create ",
@@ -6733,7 +6721,7 @@
     " is not authenticated. Open Settings -> Source control & issues for setup guidance."
   ],
   "3166aac59e03e6b1": "Commit changes",
-  "0d2abe793e7a4c71": "Review and confirm your commit. Leave the message blank to auto-generate one.",
+  "4b7ba94821f2f8df": "Choose the files to stage and commit. Leave the message blank to auto-generate one.",
   "c1899370994a56c8": "Provider",
   "5278f972c1aa05e9": "Repository",
   "138b1600461284c3": "Summary",
@@ -6797,6 +6785,19 @@
   "303ee22b55e168c0": ["Include ", ["path"]],
   "89a3fea6475d9385": ["Open ", ["path"], " in editor"],
   "b8d3d9ed62bb71cf": "Leave empty to auto-generate",
+  "a5fabacf2bbe06db": [
+    "Creating a ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "change request",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    " from the default branch commits to a new branch first."
+  ],
   "63a7449d504a9ef5": "Run action on default branch?",
   "2c9f15303f6643dd": "Provider",
   "662ee5f0f9e31760": "Visibility",
@@ -6833,12 +6834,10 @@
   "52a49c91029053f0": "Folder",
   "49ab62abc64e7594": "Default branch",
   "105f99a4e5b6c362": "Files",
-  "72c74536ea4cbbb4": "Done",
-  "b0d6a54da63aa886": "Edit",
   "f780864e3218484a": "none",
-  "df6dad594cd78417": "Excluded",
   "983426d3b3735ae3": "Commit message (optional)",
   "bc8c52fd255ea8d0": "Commit on new branch",
+  "c4bc1af8d76a0aff": "Commit & push",
   "0bafdf01b3799538": "Commit",
   "2d786f6466f42ba1": "Abort",
   "809d74fd98dd8b0f": "Check out feature branch & continue",
@@ -10542,6 +10541,41 @@
       }
     }
   ],
+  "e854133e0f9e8f29": "Files changed in this turn",
+  "651c5eeee88f4bb0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " file changed"],
+        "other": [["formatted"], " files changed"]
+      }
+    ]
+  ],
+  "e4c1cd10b94b1193": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Show ", ["formatted"], " more file"],
+        "other": ["Show ", ["formatted"], " more files"]
+      }
+    ]
+  ],
+  "50f9aeca4da80dd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " more file is not listed here."],
+        "other": [["formatted"], " more files are not listed here."]
+      }
+    ]
+  ],
+  "55df252e6a05fc6c": "Open in Diff pane",
+  "eedfabd156ef0b1d": "Show fewer files",
+  "e37806ef08bdf493": "This diff is too large to show here.",
+  "482896299bc8b70e": "No text changes to show. The file may be binary, renamed or changed only in whitespace.",
   "08e4f118ba567126": "Waiting to retry",
   "46119b67f9a0235a": ["Resumes ", ["time"]],
   "d476966d0432c477": ["Reset ", ["time"]],
@@ -13070,7 +13104,6 @@
   "23185f14edb9c8ae": "Discard pending line comments",
   "9864e63ca4ff358a": "Close composer",
   "29fb3b6df867952f": "Comment",
-  "ea920c951eb5d3d8": "Resolve conflicts",
   "d5c847f276c0b2f0": [
     ["label"],
     ": the host will merge this on its own once its requirements are met"
@@ -13679,6 +13712,8 @@
   "9dde74668b73ad29": "Reply",
   "0bfeccb3889fefd7": "Comment",
   "c92c71007261fb79": "Review submitted",
+  "d7660fb77b53e947": "Review with AI",
+  "91f228b0e6bebb53": "Resolve conflicts with AI",
   "1549a5d96bbb3b25": "Approve",
   "f398801cdffd7c63": "You approved",
   "7a05b13179a956f4": "Without write access, your approval is visible but doesn't count toward required reviews.",

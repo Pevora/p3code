@@ -6721,18 +6721,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commit, push e ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "solicitação de alteração",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publicar repositório",
   "7f15d170cbbd82d3": [
     "Push e criar ",
@@ -6844,7 +6832,7 @@
     " não está autenticado. Abra Configurações -> Controle de versão e issues para ver as instruções de configuração."
   ],
   "3166aac59e03e6b1": "Fazer commit das alterações",
-  "0d2abe793e7a4c71": "Revise e confirme o commit. Deixe a mensagem em branco para gerá-la automaticamente.",
+  "4b7ba94821f2f8df": "Escolha os arquivos para preparar e fazer commit. Deixe a mensagem em branco para gerá-la automaticamente.",
   "c1899370994a56c8": "Provedor",
   "5278f972c1aa05e9": "Repositório",
   "138b1600461284c3": "Resumo",
@@ -6907,6 +6895,19 @@
   "303ee22b55e168c0": ["Incluir ", ["path"]],
   "89a3fea6475d9385": ["Abrir ", ["path"], " no editor"],
   "b8d3d9ed62bb71cf": "Deixe vazio para gerar automaticamente",
+  "a5fabacf2bbe06db": [
+    "Criar ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "uma solicitação de alteração",
+        "mr": "um merge request",
+        "other": "um pull request"
+      }
+    ],
+    " a partir do branch padrão faz o commit primeiro em um novo branch."
+  ],
   "63a7449d504a9ef5": "Executar a ação no branch padrão?",
   "2c9f15303f6643dd": "Provedor",
   "662ee5f0f9e31760": "Visibilidade",
@@ -6943,12 +6944,10 @@
   "52a49c91029053f0": "Pasta",
   "49ab62abc64e7594": "Branch padrão",
   "105f99a4e5b6c362": "Arquivos",
-  "72c74536ea4cbbb4": "Concluído",
-  "b0d6a54da63aa886": "Editar",
   "f780864e3218484a": "nenhum",
-  "df6dad594cd78417": "Excluído",
   "983426d3b3735ae3": "Mensagem do commit (opcional)",
   "bc8c52fd255ea8d0": "Fazer commit em um novo branch",
+  "c4bc1af8d76a0aff": "Commit e push",
   "0bafdf01b3799538": "Fazer commit",
   "2d786f6466f42ba1": "Abortar",
   "809d74fd98dd8b0f": "Fazer checkout do branch de feature e continuar",
@@ -10719,6 +10718,41 @@
       }
     }
   ],
+  "e854133e0f9e8f29": "Arquivos alterados neste turno",
+  "651c5eeee88f4bb0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " arquivo alterado"],
+        "other": [["formatted"], " arquivos alterados"]
+      }
+    ]
+  ],
+  "e4c1cd10b94b1193": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar mais ", ["formatted"], " arquivo"],
+        "other": ["Mostrar mais ", ["formatted"], " arquivos"]
+      }
+    ]
+  ],
+  "50f9aeca4da80dd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Há mais ", ["formatted"], " arquivo que não aparece aqui."],
+        "other": ["Há mais ", ["formatted"], " arquivos que não aparecem aqui."]
+      }
+    ]
+  ],
+  "55df252e6a05fc6c": "Abrir no painel de diff",
+  "eedfabd156ef0b1d": "Mostrar menos arquivos",
+  "e37806ef08bdf493": "Este diff é grande demais para ser exibido aqui.",
+  "482896299bc8b70e": "Nenhuma alteração de texto para mostrar. O arquivo pode ser binário, ter sido renomeado ou ter mudado apenas em espaços em branco.",
   "08e4f118ba567126": "Aguardando nova tentativa",
   "46119b67f9a0235a": ["Retoma ", ["time"]],
   "d476966d0432c477": ["Renovado ", ["time"]],
@@ -13268,7 +13302,6 @@
   "23185f14edb9c8ae": "Descartar comentários de linha pendentes",
   "9864e63ca4ff358a": "Fechar o editor",
   "29fb3b6df867952f": "Comentário",
-  "ea920c951eb5d3d8": "Resolver conflitos",
   "d5c847f276c0b2f0": [
     ["label"],
     ": o host vai mesclar isto sozinho quando os requisitos forem atendidos"
@@ -13879,6 +13912,8 @@
   "9dde74668b73ad29": "Responder",
   "0bfeccb3889fefd7": "Comentar",
   "c92c71007261fb79": "Revisão enviada",
+  "d7660fb77b53e947": "Revisar com IA",
+  "91f228b0e6bebb53": "Resolver conflitos com IA",
   "1549a5d96bbb3b25": "Aprovar",
   "f398801cdffd7c63": "Você aprovou",
   "7a05b13179a956f4": "Sem acesso de escrita, sua aprovação fica visível, mas não conta para as revisões obrigatórias.",

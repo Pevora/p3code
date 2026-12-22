@@ -16,6 +16,7 @@ import {
   createSubagentWakeMatcher,
   waitingOnSubagentsLabel,
 } from "@t3tools/client-runtime/state/subagentRuntime";
+import { turnChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
 import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
@@ -725,6 +726,13 @@ type MessagesTimelineRowContent =
       message: ChatMessage;
       showAssistantCopyButton: boolean;
       assistantCopyStreaming: boolean;
+    }
+  | {
+      /** What the turn above changed in Git. */
+      kind: "turn-changes";
+      id: string;
+      createdAt: string;
+      summary: TurnDiffSummary;
     }
   | {
       kind: "event";
@@ -2978,8 +2986,11 @@ export function deriveMessagesTimelineRows(
       revertTurnCount: revertTurnCountByUserMessageId.get(steer.message.id),
     });
   }
-  const result = attachTrailingToolGroupsToAssistant(
-    attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+  const result = attachTurnChanges(
+    attachTrailingToolGroupsToAssistant(
+      attachCreatedThreadSummaries(nextRows, timelineEntries, collapsedFoldMemberIds),
+    ),
+    input.turnDiffSummaries,
   );
   return result.map((row, index) => {
     if (timelineRowIsWorkLog(row) && timelineRowIsWorkLog(result[index + 1])) {
@@ -2993,6 +3004,44 @@ export function deriveMessagesTimelineRows(
       groupedWithPrevious && messageIsSteer(row.message) && messageIsSteer(previous.message);
     if (!groupedWithNext && !groupedWithPrevious) return row;
     return { ...row, groupedWithNext, groupedWithPrevious, continuesSteer };
+  });
+}
+
+/** Puts each turn's changed files below the footer of its last reply. */
+function attachTurnChanges(
+  rows: ReadonlyArray<MessagesTimelineRow>,
+  summaries: ReadonlyArray<TurnDiffSummary>,
+): ReadonlyArray<MessagesTimelineRow> {
+  const changed = new Map(
+    summaries.flatMap((summary) =>
+      turnChanges(summary).totals.count > 0 ? [[summary.runId, summary] as const] : [],
+    ),
+  );
+  if (changed.size === 0) return rows;
+  const summaryByIndex = new Map<number, TurnDiffSummary>();
+  for (let index = rows.length - 1; index >= 0 && changed.size > 0; index -= 1) {
+    const row = rows[index]!;
+    if (row.kind !== "assistant-meta" && !(row.kind === "message" && row.showAssistantMeta)) {
+      continue;
+    }
+    const summary = row.message.runId ? changed.get(row.message.runId) : undefined;
+    if (summary === undefined) continue;
+    summaryByIndex.set(index, summary);
+    changed.delete(summary.runId);
+  }
+  return rows.flatMap((row, index): MessagesTimelineRow[] => {
+    const summary = summaryByIndex.get(index);
+    return summary === undefined
+      ? [row]
+      : [
+          row,
+          {
+            kind: "turn-changes",
+            id: `turn-changes:${summary.runId}`,
+            createdAt: summary.completedAt,
+            summary,
+          },
+        ];
   });
 }
 
@@ -3370,6 +3419,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.assistantCopyStreaming === bm.assistantCopyStreaming
       );
     }
+
+    case "turn-changes":
+      return shallow(a.summary, (b as typeof a).summary);
 
     case "attempt-fold":
     case "turn-fold": {

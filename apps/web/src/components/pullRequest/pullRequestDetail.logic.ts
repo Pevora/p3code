@@ -1562,6 +1562,23 @@ export function buildExplainPullRequestHandoff(input: {
   };
 }
 
+export function buildReviewPullRequestHandoff(
+  input: Parameters<typeof buildExplainPullRequestHandoff>[0],
+): FixFindingsHandoff {
+  const term = terminologyForUrl(input.url).singular;
+  return {
+    prompt: `Review this ${term}.`,
+    reviewComments: [
+      pullRequestContextComment(input, [
+        `Review this ${term} for bugs, regressions, security problems and missing cases. Read the whole diff and the code around it, and check each finding against the source before reporting it.`,
+        "This workspace may be on another branch, so read the files as they are on the branch above. Do not switch branches.",
+        "Report the findings in this thread, most severe first, each with its file and line, what goes wrong and when. Leave out style nits. Finish with whether it is ready to merge, and if you found nothing, say so.",
+        `Review only. Do not change any code, and do not comment on, approve or merge the ${term} unless asked to.`,
+      ]),
+    ],
+  };
+}
+
 export function buildAddSelectionToAgentHandoff(input: {
   readonly number: number;
   readonly title: string;

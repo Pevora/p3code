@@ -6719,18 +6719,6 @@
     ],
     "."
   ],
-  "3df90f5b06721f36": [
-    "Commit, push y ",
-    [
-      "term",
-      "select",
-      {
-        "cr": "solicitud de cambios",
-        "mr": "MR",
-        "other": "PR"
-      }
-    ]
-  ],
   "c81b748d11429657": "Publicar repositorio",
   "7f15d170cbbd82d3": [
     "Push y crear ",
@@ -6842,7 +6830,7 @@
     " no está autenticado. Abre Ajustes -> Control de versiones e issues para ver cómo configurarlo."
   ],
   "3166aac59e03e6b1": "Hacer commit de los cambios",
-  "0d2abe793e7a4c71": "Revisa y confirma tu commit. Deja el mensaje en blanco para generarlo automáticamente.",
+  "4b7ba94821f2f8df": "Elige los archivos que quieres preparar y confirmar. Deja el mensaje en blanco para generarlo automáticamente.",
   "c1899370994a56c8": "Proveedor",
   "5278f972c1aa05e9": "Repositorio",
   "138b1600461284c3": "Resumen",
@@ -6906,6 +6894,19 @@
   "303ee22b55e168c0": ["Incluir ", ["path"]],
   "89a3fea6475d9385": ["Abrir ", ["path"], " en el editor"],
   "b8d3d9ed62bb71cf": "Déjalo vacío para generarlo automáticamente",
+  "a5fabacf2bbe06db": [
+    "Al crear una ",
+    [
+      "term",
+      "select",
+      {
+        "cr": "solicitud de cambios",
+        "mr": "merge request",
+        "other": "pull request"
+      }
+    ],
+    " desde la rama predeterminada, primero se hace commit en una rama nueva."
+  ],
   "63a7449d504a9ef5": "¿Ejecutar la acción en la rama predeterminada?",
   "2c9f15303f6643dd": "Proveedor",
   "662ee5f0f9e31760": "Visibilidad",
@@ -6942,12 +6943,10 @@
   "52a49c91029053f0": "Carpeta",
   "49ab62abc64e7594": "Rama predeterminada",
   "105f99a4e5b6c362": "Archivos",
-  "72c74536ea4cbbb4": "Listo",
-  "b0d6a54da63aa886": "Editar",
   "f780864e3218484a": "ninguno",
-  "df6dad594cd78417": "Excluido",
   "983426d3b3735ae3": "Mensaje del commit (opcional)",
   "bc8c52fd255ea8d0": "Hacer commit en una rama nueva",
+  "c4bc1af8d76a0aff": "Commit y push",
   "0bafdf01b3799538": "Hacer commit",
   "2d786f6466f42ba1": "Abortar",
   "809d74fd98dd8b0f": "Hacer checkout de la rama de funcionalidad y continuar",
@@ -10678,6 +10677,41 @@
       }
     }
   ],
+  "e854133e0f9e8f29": "Archivos modificados en este turno",
+  "651c5eeee88f4bb0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["formatted"], " archivo modificado"],
+        "other": [["formatted"], " archivos modificados"]
+      }
+    ]
+  ],
+  "e4c1cd10b94b1193": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mostrar ", ["formatted"], " archivo más"],
+        "other": ["Mostrar ", ["formatted"], " archivos más"]
+      }
+    ]
+  ],
+  "50f9aeca4da80dd0": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Hay ", ["formatted"], " archivo más que no aparece aquí."],
+        "other": ["Hay ", ["formatted"], " archivos más que no aparecen aquí."]
+      }
+    ]
+  ],
+  "55df252e6a05fc6c": "Abrir en el panel de diff",
+  "eedfabd156ef0b1d": "Mostrar menos archivos",
+  "e37806ef08bdf493": "Este diff es demasiado grande para mostrarlo aquí.",
+  "482896299bc8b70e": "No hay cambios de texto que mostrar. Puede que el archivo sea binario, se haya renombrado o solo cambien sus espacios en blanco.",
   "08e4f118ba567126": "Esperando para volver a intentarlo",
   "46119b67f9a0235a": ["Se reanuda ", ["time"]],
   "d476966d0432c477": ["Se restableció ", ["time"]],
@@ -13234,7 +13268,6 @@
   "23185f14edb9c8ae": "Descartar los comentarios de línea pendientes",
   "9864e63ca4ff358a": "Cerrar el cuadro de mensaje",
   "29fb3b6df867952f": "Comentario",
-  "ea920c951eb5d3d8": "Resolver conflictos",
   "d5c847f276c0b2f0": [
     ["label"],
     ": el host la fusionará por su cuenta cuando se cumplan sus requisitos"
@@ -13839,6 +13872,8 @@
   "9dde74668b73ad29": "Responder",
   "0bfeccb3889fefd7": "Comentar",
   "c92c71007261fb79": "Revisión enviada",
+  "d7660fb77b53e947": "Revisar con IA",
+  "91f228b0e6bebb53": "Resolver conflictos con IA",
   "1549a5d96bbb3b25": "Aprobar",
   "f398801cdffd7c63": "Aprobaste",
   "7a05b13179a956f4": "Sin acceso de escritura, tu aprobación es visible, pero no cuenta para las revisiones requeridas.",

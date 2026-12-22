@@ -38,7 +38,7 @@ export interface GitActionMenuItem {
 export interface GitQuickAction {
   label: string;
   disabled: boolean;
-  kind: "run_action" | "run_pull" | "open_publish" | "show_hint";
+  kind: "open_commit" | "run_action" | "run_pull" | "open_publish" | "show_hint";
   action?: GitStackedAction;
   hint?: string;
 }
@@ -361,37 +361,12 @@ export function resolveQuickAction(
     };
   }
 
+  // Never commits in one click: the dialog is where the user picks files and writes the message.
   if (hasChanges) {
-    if (isBehind || !hasPrimaryRemote) {
-      return {
-        label: resolve(msg({ context: "verb, git action" })`Commit`),
-        disabled: false,
-        kind: "run_action",
-        action: "commit",
-      };
-    }
-    if (hasOpenPr || isDefaultRef) {
-      return {
-        label: resolve(msg("Commit & push")),
-        disabled: false,
-        kind: "run_action",
-        action: "commit_push",
-      };
-    }
     return {
-      label: resolve(
-        msg`Commit, push & ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: resolve(msg({ context: "verb, git action" })`Commit`),
       disabled: false,
-      kind: "run_action",
-      action: "commit_push_pr",
+      kind: "open_commit",
     };
   }
 

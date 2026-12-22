@@ -8,6 +8,7 @@ import type {
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import {
   CheckIcon,
+  BotIcon,
   ChevronDownIcon,
   FolderGit2Icon,
   GitBranchIcon,
@@ -185,6 +186,36 @@ export function PullRequestCheckoutMenu({
   );
 }
 
+export function PullRequestReviewWithAgentButton({
+  handoff,
+  onReview,
+}: {
+  handoff: string | null;
+  onReview: () => void;
+}) {
+  const gt = useGT();
+  const label = handoff === "review" ? gt`Opening...` : gt`Review with AI`;
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span className="inline-flex shrink-0">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={handoff !== null}
+            onClick={onReview}
+            aria-label={label}
+          >
+            <BotIcon aria-hidden className="size-3.5" />
+            <span className="@max-[35rem]/pr-header:hidden">{label}</span>
+          </Button>
+        </span>
+      }
+      label={label}
+    />
+  );
+}
+
 export function PullRequestResolveConflictsButton({
   handoff,
   unavailable,
@@ -195,6 +226,7 @@ export function PullRequestResolveConflictsButton({
   onResolve: () => void;
 }) {
   const gt = useGT();
+  const label = handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts with AI`;
   return (
     <SharedTooltipTrigger
       render={
@@ -204,16 +236,14 @@ export function PullRequestResolveConflictsButton({
             variant="destructive-outline"
             disabled={handoff !== null || unavailable}
             onClick={onResolve}
-            aria-label={handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
+            aria-label={label}
           >
             <PullRequestGlyph.conflicting aria-hidden className="size-3.5" />
-            <span className="@max-[30rem]/pr-header:hidden">
-              {handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
-            </span>
+            <span className="@max-[35rem]/pr-header:hidden">{label}</span>
           </Button>
         </span>
       }
-      label={handoff === "conflicts" ? gt`Preparing...` : gt`Resolve conflicts`}
+      label={label}
     />
   );
 }

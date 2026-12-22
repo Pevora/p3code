@@ -122,6 +122,7 @@ import {
   PullRequestApproveAction,
   PullRequestPrimaryAction,
   PullRequestResolveConflictsButton,
+  PullRequestReviewWithAgentButton,
 } from "./PullRequestDetailActions";
 import { PullRequestBaseBranch } from "./PullRequestBaseBranch";
 import { PullRequestDetailCrumbs } from "./PullRequestDetailCrumbs";
@@ -147,6 +148,7 @@ import {
   buildPullRequestCommentContext,
   buildPullRequestContext,
   buildResolveConflictsPrompt,
+  buildReviewPullRequestHandoff,
   latestPullRequestReviewOutcomes,
   loadingPullRequestCheckoutCommand,
   isPullRequestNotFound,
@@ -1404,6 +1406,11 @@ export function PullRequestDetailPanel({
     });
   };
 
+  const reviewPullRequest = () => {
+    if (!detail) return;
+    void startAsk("review", buildReviewPullRequestHandoff(detail));
+  };
+
   const askAboutGuideStop = (stop: PullRequestReviewGuideStop, index: number, question: string) => {
     if (!detail) return;
     void startAsk(
@@ -1848,6 +1855,9 @@ export function PullRequestDetailPanel({
                     onActed?.();
                   }}
                 />
+              ) : null}
+              {detail.state === "open" ? (
+                <PullRequestReviewWithAgentButton handoff={handoff} onReview={reviewPullRequest} />
               ) : null}
               {viewerReview !== null ? (
                 <PullRequestApproveAction

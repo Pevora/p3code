@@ -285,7 +285,7 @@ function getPublishProviderReadiness(
 
 const COMMIT_DIALOG_TITLE = msg("Commit changes");
 const COMMIT_DIALOG_DESCRIPTION = msg(
-  "Review and confirm your commit. Leave the message blank to auto-generate one.",
+  "Choose the files to stage and commit. Leave the message blank to auto-generate one.",
 );
 
 function GitActionItemIcon({
@@ -310,6 +310,7 @@ function GitQuickActionIcon({
   SourceControlIcon: ReturnType<typeof getSourceControlPresentation>["Icon"];
 }) {
   const messages = useMessages();
+  if (quickAction.kind === "open_commit") return <GitCommitIcon className={className} />;
   if (quickAction.kind === "open_publish") return <CloudUploadIcon className={className} />;
   if (quickAction.kind === "run_pull") return <CloudDownloadIcon className={className} />;
   if (quickAction.kind === "run_action") {
@@ -1054,7 +1055,6 @@ function CheckoutGitActionsControl({
   const [featureCommitSelection, setFeatureCommitSelection] = useState<{
     readonly createdBranch: string | null;
   } | null>(null);
-  const [isEditingFiles, setIsEditingFiles] = useState(false);
   const [isPublishDialogOpen, setIsPublishDialogOpen] = useState(false);
   const [inlineSuccess, setInlineSuccess] = useState<InlineGitActionSuccess | null>(null);
   const [pendingDefaultBranchAction, setPendingDefaultBranchAction] =
@@ -1180,6 +1180,19 @@ function CheckoutGitActionsControl({
   const selectedInsertions = selectedFiles.reduce((sum, f) => sum + f.insertions, 0);
   const selectedDeletions = selectedFiles.reduce((sum, f) => sum + f.deletions, 0);
 
+  const canPushFromDialog =
+    hasPrimaryRemote &&
+    commitFilesStatus !== null &&
+    commitFilesStatus.refName !== null &&
+    commitFilesStatus.behindCount === 0;
+  // The server refuses a PR from the default branch into itself, so that one starts a new branch.
+  const canCreatePrFromDialog =
+    hasPrimaryRemote &&
+    commitFilesStatus !== null &&
+    commitFilesStatus.refName !== null &&
+    (commitDialogIsDefaultRef ||
+      (commitFilesStatus.behindCount === 0 && commitFilesStatus.pr?.state !== "open"));
+
   const initAction = useVcsInitAction(sourceControlScope);
   const runImmediateGitAction = useGitStackedAction(sourceControlScope);
   const pullAction = useVcsPullAction(sourceControlScope);
@@ -1300,7 +1313,7 @@ function CheckoutGitActionsControl({
     const scopedToastData = threadToastData ? { ...threadToastData } : undefined;
     const actionId = randomUUID();
     const submittedSelection =
-      action === "commit" && featureBranch && filePaths ? { createdBranch: null } : null;
+      action !== "commit_push" && featureBranch && filePaths ? { createdBranch: null } : null;
     let createdBranch: string | undefined;
     if (submittedSelection) setFeatureCommitSelection(submittedSelection);
 
@@ -1404,17 +1417,21 @@ function CheckoutGitActionsControl({
     });
   };
 
-  const runDialogAction = async (featureBranch: boolean) => {
+  const runDialogAction = async (
+    action: "commit" | "commit_push" | "commit_push_pr",
+    featureBranch: boolean = false,
+  ) => {
     if (!isCommitDialogOpen || !hasCurrentCommitFiles || noneSelected) return;
     const commitMessage = dialogCommitMessage.trim();
 
     setIsCommitDialogOpen(false);
     setDialogCommitMessage("");
-    setIsEditingFiles(false);
 
     const committed = await runGitActionWithToast({
-      action: "commit",
+      action,
       ...(commitMessage ? { commitMessage } : {}),
+      // Runs after the default branch prompt, by when the message has been put back below.
+      onConfirmed: () => setDialogCommitMessage(""),
       ...(!allSelected ? { filePaths: selectedFiles.map((f) => f.path) } : {}),
       ...(commitFilesStatus?.refName ? { expectedBranch: commitFilesStatus.refName } : {}),
       statusOverride: commitFilesStatus,
@@ -1428,6 +1445,10 @@ function CheckoutGitActionsControl({
   };
 
   const runQuickAction = () => {
+    if (quickAction.kind === "open_commit") {
+      setIsCommitDialogOpen(true);
+      return;
+    }
     if (quickAction.kind === "open_publish") {
       setIsPublishDialogOpen(true);
       return;
@@ -1494,7 +1515,6 @@ function CheckoutGitActionsControl({
       void runGitActionWithToast({ action: "create_pr" });
       return;
     }
-    setIsEditingFiles(false);
     setIsCommitDialogOpen(true);
   };
 
@@ -1903,11 +1923,10 @@ function CheckoutGitActionsControl({
             setIsCommitDialogOpen(false);
             setDialogCommitMessage("");
             setExcludedFiles(new Set());
-            setIsEditingFiles(false);
           }
         }}
       >
-        <DialogPopup>
+        <DialogPopup className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{messages(COMMIT_DIALOG_TITLE)}</DialogTitle>
             <DialogDescription>{messages(COMMIT_DIALOG_DESCRIPTION)}</DialogDescription>
@@ -1938,7 +1957,7 @@ function CheckoutGitActionsControl({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {isEditingFiles && allFiles.length > 0 && (
+                    {allFiles.length > 0 && (
                       <Checkbox
                         aria-label={gt`Include all files`}
                         checked={allSelected}
@@ -1953,25 +1972,12 @@ function CheckoutGitActionsControl({
                     <span className="text-muted-foreground">
                       <T>Files</T>
                     </span>
-                    {!allSelected && !isEditingFiles && (
+                    {!allSelected && (
                       <span className="text-muted-foreground">
                         {gt`(${{ selected: selectedFiles.length }} of ${{ total: allFiles.length }})`}
                       </span>
                     )}
                   </div>
-                  {allFiles.length > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setIsEditingFiles((prev) => !prev)}
-                    >
-                      {isEditingFiles ? (
-                        <T context="button, finish editing the file list">Done</T>
-                      ) : (
-                        <T context="verb">Edit</T>
-                      )}
-                    </Button>
-                  )}
                 </div>
                 {isCommitFilesLoading ? (
                   <div className="flex items-center py-2">
@@ -2021,57 +2027,31 @@ function CheckoutGitActionsControl({
                                 key={file.path}
                                 className="flex w-full items-center gap-2 rounded-md px-2 py-1 font-mono hover:bg-accent/50"
                               >
-                                {isEditingFiles && (
-                                  <Checkbox
-                                    aria-label={gt`Include ${{ path: file.path }}`}
-                                    checked={!isExcluded}
-                                    onCheckedChange={toggleExcluded}
-                                  />
-                                )}
+                                <Checkbox
+                                  aria-label={gt`Include ${{ path: file.path }}`}
+                                  checked={!isExcluded}
+                                  onCheckedChange={toggleExcluded}
+                                />
                                 <button
                                   type="button"
                                   className="flex min-w-0 flex-1 items-center justify-between gap-3 text-left enabled:cursor-pointer"
-                                  disabled={
-                                    !isEditingFiles &&
-                                    (!canOperateThread || workingTreeRoot === null)
-                                  }
-                                  aria-label={
-                                    isEditingFiles
-                                      ? gt`Include ${{ path: file.path }}`
-                                      : gt`Open ${{ path: file.path }} in editor`
-                                  }
-                                  aria-pressed={isEditingFiles ? !isExcluded : undefined}
-                                  aria-description={
-                                    isExcluded
-                                      ? undefined
-                                      : gt`${{ additions: file.insertions }} additions, ${{ deletions: file.deletions }} deletions`
-                                  }
-                                  onClick={() =>
-                                    isEditingFiles
-                                      ? toggleExcluded()
-                                      : openChangedFileInEditor(file.path)
-                                  }
+                                  disabled={!canOperateThread || workingTreeRoot === null}
+                                  aria-label={gt`Open ${{ path: file.path }} in editor`}
+                                  aria-description={gt`${{ additions: file.insertions }} additions, ${{ deletions: file.deletions }} deletions`}
+                                  onClick={() => openChangedFileInEditor(file.path)}
                                 >
                                   <StartTruncatedPath
                                     path={file.path}
                                     className={`flex-1${isExcluded ? " text-muted-foreground" : ""}`}
                                   />
-                                  <span className="shrink-0">
-                                    {isExcluded ? (
-                                      <span className="text-muted-foreground">
-                                        <T>Excluded</T>
-                                      </span>
-                                    ) : (
-                                      <>
-                                        <span className="text-diff-addition">
-                                          +{formatDiffCount(file.insertions)}
-                                        </span>
-                                        <span className="text-muted-foreground"> / </span>
-                                        <span className="text-diff-deletion">
-                                          -{formatDiffCount(file.deletions)}
-                                        </span>
-                                      </>
-                                    )}
+                                  <span className={cn("shrink-0", isExcluded && "opacity-50")}>
+                                    <span className="text-diff-addition">
+                                      +{formatDiffCount(file.insertions)}
+                                    </span>
+                                    <span className="text-muted-foreground"> / </span>
+                                    <span className="text-diff-deletion">
+                                      -{formatDiffCount(file.deletions)}
+                                    </span>
                                   </span>
                                 </button>
                               </div>
@@ -2111,6 +2091,14 @@ function CheckoutGitActionsControl({
                 size="sm"
               />
             </div>
+            {canCreatePrFromDialog && commitDialogIsDefaultRef ? (
+              <p className="text-xs text-muted-foreground">
+                {gt`Creating a ${select(
+                  { term: changeRequestTermKind(changeRequestTerminology) },
+                  { mr: "merge request", cr: "change request", other: "pull request" },
+                )} from the default branch commits to a new branch first.`}
+              </p>
+            ) : null}
           </DialogPanel>
           <DialogFooter variant="bare">
             <Button
@@ -2120,7 +2108,6 @@ function CheckoutGitActionsControl({
                 setIsCommitDialogOpen(false);
                 setDialogCommitMessage("");
                 setExcludedFiles(new Set());
-                setIsEditingFiles(false);
               }}
             >
               <T>Cancel</T>
@@ -2129,14 +2116,40 @@ function CheckoutGitActionsControl({
               variant="outline"
               size="sm"
               disabled={!canCreateFeatureBranch || noneSelected}
-              onClick={() => void runDialogAction(true)}
+              onClick={() => void runDialogAction("commit", true)}
             >
               <T>Commit on new branch</T>
             </Button>
+            {canPushFromDialog ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={!canWriteSourceControl || noneSelected}
+                onClick={() => void runDialogAction("commit_push")}
+              >
+                <T>Commit & push</T>
+              </Button>
+            ) : null}
+            {canCreatePrFromDialog ? (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  noneSelected ||
+                  !(commitDialogIsDefaultRef ? canCreateFeatureBranch : canWriteSourceControl)
+                }
+                onClick={() => void runDialogAction("commit_push_pr", commitDialogIsDefaultRef)}
+              >
+                {gt`Commit, push & create ${select(
+                  { term: changeRequestTermKind(changeRequestTerminology) },
+                  { mr: "MR", cr: "change request", other: "PR" },
+                )}`}
+              </Button>
+            ) : null}
             <Button
               size="sm"
               disabled={!canWriteSourceControl || noneSelected}
-              onClick={() => void runDialogAction(false)}
+              onClick={() => void runDialogAction("commit")}
             >
               <T context="verb">Commit</T>
             </Button>

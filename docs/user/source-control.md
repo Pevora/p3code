@@ -34,9 +34,17 @@ Update the server and every connected client before using these choices: an olde
 
 > Note: With several `gt` servers and no `fj` login, `owner/repo` and newly published repositories go to `gt`'s default server (`gt config set default_host https://your-server`). With several `gt` accounts on one server, pick one with `gt auth switch <user> --host https://your-server`. If an SSH remote uses a different host name than the server's web address, run `gt config set ssh_host <ssh-host> --host https://your-server`.
 
+## Commit your changes
+
+Agents leave their work uncommitted unless you, or your project's instructions, ask for a commit.
+
+To commit it yourself, choose **Commit** in the thread details card. Clear the checkbox of any file you want to leave out, write a message or leave it blank to generate one, then choose **Commit**, **Commit & push**, **Commit, push & create PR**, or **Commit on new branch**. Files you leave out stay in your working tree.
+
+From the default branch, **Commit, push & create PR** commits to a new branch and opens the pull request from there.
+
 ## Show Git actions
 
-**Git actions** is hidden by default, even after an update if you have no saved preference. To show the row, turn on **Git actions** in the thread details card's right-click menu or in **Settings → Appearance → Thread details**.
+**Git actions** is shown by default. To hide or show the row, use the thread details card's right-click menu or **Settings → Appearance → Thread details**.
 
 Select **Cancel** during **Push** or **Commit & push** to stop the action. This keeps any completed commits and won't undo a push the remote already accepted.
 
@@ -48,6 +56,8 @@ Select **Cancel** during **Push** or **Commit & push** to stop the action. This 
 
 ## Review turn changes
 
+Below each reply, T3 Code lists the files that turn changed. Select a file to see its diff in the conversation, or choose **Open in Diff pane** for the whole turn.
+
 A turn's diff shows only that turn's own edits, commits, and conflict fixes—excluding unrelated files brought in by a pull, merge, or rebase. Use the branch comparison to view everything changed against your base branch.
 
 - **Commits view**: Switch the Diff pane source picker to **Commits** to inspect the latest 100 local commits one by one.
@@ -58,6 +68,9 @@ A turn's diff shows only that turn's own edits, commits, and conflict fixes—ex
 
 - **Create**: Commit, push, and open PRs from a thread's [Git actions](#show-git-actions). Configure AI-generated commit/PR writing style in **Settings → Source control & issues → Commits & pull requests** (**Repository conventions** or **Custom instructions**).
 - **Review**: Open **Pull requests** to inspect diffs, comments, checks, commits, and request reviewers. Draft line comments stay local until submitted. If new commits are pushed while you review, click **Load new commits** before merging or submitting.
+- **Review with AI**: Choose **Review with AI** on an open pull request. The request goes in the composer of the thread beside it, or of a new thread, so you can pick a model and add instructions before you send. The agent reports its findings in the thread and posts nothing to the host unless you ask.
+- **Merge**: The merge button uses the method selected in the PR's **⋯** menu. While checks are pending or failing it can offer **Auto-merge** instead; **Merge now** is then in the **⋯** menu.
+- **Resolve conflicts**: When a PR conflicts with its base branch, **Resolve conflicts with AI** replaces the merge button. From the **Pull requests** page it checks the PR out in its own worktree and puts the task in a new thread's composer. Send it, then merge once the agent has pushed.
 - **Saved views**: Save and update filter/sort setups under **Views → Save current view** (stored per device).
 - **Mark files viewed**: Check off files in the **Code** tab to collapse them (reopens as **Changed** on new pushes). Syncs natively with GitHub; stored on your T3 Code server for other hosts.
 - **Quick actions & options**:
