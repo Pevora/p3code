@@ -21,16 +21,14 @@ Open **Settings → Maintenance → Diagnostics** (select an environment) to ins
 - Running child processes (with controls to signal or stop them)
 - **OpenTelemetry export** (OTLP HTTP endpoints; see [Export diagnostics](./telemetry.md#export-diagnostics-to-your-own-opentelemetry-receiver))
 
-On mobile, startup crashes from the last 7 days are recorded under **Settings → Diagnostics** for bug reports.
-
-## Inspect local trace files (`t3 trace`)
+## Inspect local trace files (`p3 trace`)
 
 Summarize latency, rates, interrupts, and failures from the server's rotated trace files directly from the host terminal:
 
 ```sh
-t3 trace summary                    # Top 25 busiest spans
-t3 trace summary --since 30m        # Spans ended in the last 30 minutes
-t3 trace summary --since 2h --limit 50
+p3 trace summary                    # Top 25 busiest spans
+p3 trace summary --since 30m        # Spans ended in the last 30 minutes
+p3 trace summary --since 2h --limit 50
 ```
 
 Pass `--base-dir <path>` (or set `T3CODE_HOME`) for a non-default data directory.

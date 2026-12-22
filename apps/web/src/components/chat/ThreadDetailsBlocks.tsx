@@ -246,7 +246,7 @@ const BlockGrip = memo(function BlockGrip(props: {
           aria-hidden
           // A block moved down lands after its target, and one moved up lands before it.
           className={cn(
-            "pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-primary",
+            "pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-primary-emphasis",
             activeIndex < index ? "-bottom-px" : "-top-px",
           )}
         />

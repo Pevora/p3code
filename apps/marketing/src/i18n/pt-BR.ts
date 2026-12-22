@@ -14,8 +14,6 @@ export const ptBR: Messages = {
     githubStars: "{stars} estrelas no GitHub",
     language: "Idioma",
     mitLicensed: "Licença MIT",
-    iosApp: "App para iOS",
-    androidApp: "App para Android",
     terms: "Termos",
     privacy: "Privacidade",
     security: "Segurança",
@@ -29,10 +27,7 @@ export const ptBR: Messages = {
     downloadForMac: "Baixar para macOS",
     downloadForWindows: "Baixar para Windows",
     downloadForLinux: "Baixar para Linux",
-    downloadForIos: "Baixar para iOS",
-    downloadForAndroid: "Baixar para Android",
     sourceLink: "Roube nosso código (legalmente)",
-    alsoOnPhone: "Também no seu celular:",
     screenshotAlt:
       "T3 Code executando subagentes do Claude, Codex, Muse e Gemini em uma mesma thread",
     endorsementsTitle: "Tolerado por mais de {users} devs",
@@ -84,7 +79,7 @@ export const ptBR: Messages = {
   download: {
     title: "Baixe o T3 Code para macOS, Windows e Linux | T3 Code",
     description:
-      "Baixe o app oficial de desktop do T3 Code para macOS, Windows ou Linux, ou os apps para iOS e Android. t3.codes é o único site oficial de download.",
+      "Baixe o app oficial de desktop do T3 Code para macOS, Windows ou Linux. t3.codes é o único site oficial de download.",
     breadcrumb: "Baixar",
     heading: "Baixar o T3 Code",
     channelLabel: "Canal de versões",
@@ -94,8 +89,6 @@ export const ptBR: Messages = {
     intelLink: "Baixe a versão x64",
     linuxNote:
       "Para atualizar pelo aplicativo, instale o pacote .deb ou execute o AppImage diretamente. Cópias extraídas não podem se atualizar sozinhas.",
-    mobile: "Mobile",
-    iphoneIpad: "iPhone e iPad",
     terminal: "Terminal",
     tryOnce: "Ou experimente uma vez sem instalar:",
     allBuilds: "Todas as versões estão na {link}",

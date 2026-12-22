@@ -132,7 +132,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    * Compact UI geometry. Keep these values semantic so sidebar, palette,
    * tooltip, and toolbar controls cannot quietly drift apart.
    */
-  --control-radius: 0.5rem;
+  --control-radius: 0.75rem;
   --sidebar-content-inset: 0.5rem;
   --sidebar-control-gap: 0.5rem;
   --sidebar-icon-color: color-mix(
@@ -208,10 +208,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
    the variables and Settings -> Appearance can override them at runtime. The
    default stacks are mirrored in `appearanceFonts.ts`. */
 @theme {
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono:
-    ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    "Geist Mono", ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, "Liberation Mono",
+    monospace;
 }
 
 @theme inline {
@@ -232,7 +232,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      (composer context, pills). */
   --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
   --inset-shadow-control-pressed: 0 1px rgb(0 0 0 / 8%);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-drawer: cubic-bezier(0.16, 1, 0.3, 1);
+  --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   /* The composer's elevation: a soft drop pulled in under the surface, shared
      by the composer, its context strip and attached banners. */
   --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
@@ -301,6 +302,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-input: var(--contrast-input);
   --color-border: var(--contrast-border);
   --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
   --color-accent-foreground: var(--contrast-accent-foreground);
   --color-accent: var(--contrast-accent);
   --color-muted-foreground: var(--contrast-muted-foreground);
@@ -312,6 +314,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-emphasis: var(--primary-emphasis);
+  /* Pevora green is a fill. As text, outline or ring it needs the brighter accent on charcoal,
+     so those utilities read their own token. */
+  --color-brand-mark: var(--brand-mark);
+  --font-brand: "Poppins", sans-serif;
+  --text-color-primary: var(--primary-emphasis);
+  --border-color-primary: var(--primary-emphasis);
+  --ring-color-primary: var(--primary-emphasis);
   --color-popover-foreground: var(--contrast-popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--contrast-card-foreground);
@@ -570,7 +580,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     color-mix(in srgb, var(--contrast-foreground) 10%, transparent),
     var(--foreground) var(--appearance-contrast-border-boost)
   );
-  box-shadow: 0 24px 64px -24px rgb(0 0 0 / 65%);
+  box-shadow: 0 32px 80px -32px rgb(11 13 18 / 32%);
 
   @variant dark {
     border-color: color-mix(
@@ -580,7 +590,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     );
     box-shadow:
       inset 0 1px rgb(255 255 255 / 4%),
-      0 24px 72px -20px rgb(0 0 0 / 90%);
+      0 32px 80px -28px rgb(0 0 0 / 60%);
   }
 
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
@@ -835,38 +845,32 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     background-color: color-mix(in oklab, var(--primary) 45%, transparent);
   }
   :root {
-    /* Keep the original T3 Code artwork palettes as the defaults. Built-in
+    /* Pevora greens and charcoal are the default artwork palettes. Built-in
        themes override them with their own pigments in the components layer. */
-    --stage-art-top: oklch(0.782169 0.123386 240.226);
-    --stage-art-mid: oklch(0.616111 0.195824 259.735);
-    --stage-art-bottom: oklch(0.441553 0.232394 265.474);
-    --stage-art-highlight: oklch(0.951597 0.037289 215.482);
-    --stage-art-secondary: oklch(0.794668 0.12136 235.46);
-    --stage-art-tertiary: oklch(0.678991 0.170261 275.365);
-    --stage-art-line: oklch(0.959666 0.029238 218.179);
-    --stage-art-celeste-highlight: oklch(0.968763 0.045822 196.42);
-    --stage-art-celeste-secondary: oklch(0.827395 0.126071 211.26);
-    --stage-art-violet-highlight: oklch(0.895381 0.053248 286.447);
-    --stage-art-grid-line: oklch(0.966822 0.01757 239.99);
-    --stage-night-base-top: oklch(0.283792 0.117327 297.201);
-    --stage-night-base-mid: oklch(0.227147 0.086086 277.99);
-    --stage-night-base-bottom: oklch(0.200528 0.055699 261.216);
+    --stage-art-top: #1c632f;
+    --stage-art-mid: #18552a;
+    --stage-art-bottom: #123f20;
+    --stage-art-highlight: #fcf9f0;
+    --stage-art-secondary: #43be98;
+    --stage-art-tertiary: #16a676;
+    --stage-art-line: #fcf9f0;
+    --stage-art-celeste-highlight: #fcf9f0;
+    --stage-art-celeste-secondary: #43be98;
+    --stage-art-violet-highlight: #edf1f6;
+    --stage-art-grid-line: #edf1f6;
+    --stage-night-base-top: #181d25;
+    --stage-night-base-mid: #12181e;
+    --stage-night-base-bottom: #0c1015;
     --stage-night-top: var(--stage-night-base-top);
     --stage-night-mid: var(--stage-night-base-mid);
     --stage-night-bottom: var(--stage-night-base-bottom);
-    --stage-night-highlight: oklch(0.707246 0.157418 252.091);
-    --stage-night-secondary: oklch(0.600473 0.182225 277.296);
-    --stage-night-tertiary: oklch(0.62583 0.210886 305.994);
-    --stage-night-line: oklch(0.938794 0.029114 273.103);
-    --stage-night-glow-highlight: oklch(0.553749 0.176543 271.958);
-    --stage-night-glow-secondary: oklch(0.345571 0.117466 273.568);
-    --stage-night-sparkle: oklch(0.880867 0.057747 269.011);
-
-    @variant dark {
-      --stage-art-top: oklch(0.581473 0.149124 256.9);
-      --stage-art-mid: oklch(0.456509 0.159377 261.945);
-      --stage-art-bottom: oklch(0.291327 0.136578 267.649);
-    }
+    --stage-night-highlight: #43be98;
+    --stage-night-secondary: #16a676;
+    --stage-night-tertiary: #1c632f;
+    --stage-night-line: #edf1f6;
+    --stage-night-glow-highlight: #16a676;
+    --stage-night-glow-secondary: #1c632f;
+    --stage-night-sparkle: #edf1f6;
   }
 
   * {
@@ -896,6 +900,9 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
   body {
     @apply text-foreground relative;
+  }
+  :is(h1, h2, h3) {
+    letter-spacing: -0.02em;
   }
 }
 
@@ -1152,7 +1159,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     border-radius: 9999px;
     background: linear-gradient(
       to right,
-      var(--primary) 0 var(--settings-slider-fill-position),
+      var(--primary-emphasis) 0 var(--settings-slider-fill-position),
       color-mix(in srgb, var(--contrast-muted-foreground) 22%, transparent)
         var(--settings-slider-fill-position) 100%
     );
@@ -1169,7 +1176,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   .settings-slider::-moz-range-progress {
     height: 0.375rem;
     border-radius: 9999px;
-    background: var(--primary);
+    background: var(--primary-emphasis);
   }
 
   .settings-slider::-webkit-slider-thumb {
@@ -1177,7 +1184,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     width: 1rem;
     height: 1rem;
     margin-top: -0.3125rem;
-    border: 2px solid var(--primary);
+    border: 2px solid var(--primary-emphasis);
     border-radius: 9999px;
     background: var(--background);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
@@ -1189,7 +1196,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   .settings-slider::-moz-range-thumb {
     width: 1rem;
     height: 1rem;
-    border: 2px solid var(--primary);
+    border: 2px solid var(--primary-emphasis);
     border-radius: 9999px;
     background: var(--background);
     box-shadow: 0 1px 2px color-mix(in srgb, var(--contrast-foreground) 12%, transparent);
@@ -1287,8 +1294,14 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
-  --background: var(--color-zinc-25);
+  --radius: 0.75rem;
+  /* Pevora palette. Tints are the text color at low opacity, so they stay warm on the page and
+     neutral on white surfaces. */
+  --pevora-green: #1c632f;
+  --pevora-accent: #16a676;
+  /* The logo is approved in green on light and white on dark, whatever theme is active. */
+  --brand-mark: var(--pevora-green);
+  --background: #fcf9f0;
   --app-chrome-background: var(--background);
   --toolbar-background: var(--app-chrome-background);
   --toolbar-foreground: var(--foreground);
@@ -1296,164 +1309,111 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --toolbar-control: var(--popover);
   --toolbar-control-foreground: var(--foreground);
   --toolbar-control-hover: var(--accent);
-  --surface-raised: color-mix(in srgb, var(--card) 20%, transparent);
-  --foreground: var(--color-zinc-900);
-  --card: var(--color-white);
-  --card-foreground: var(--color-zinc-900);
-  --popover: var(--color-white);
-  --popover-foreground: var(--color-zinc-900);
-  --primary: oklch(0.488 0.217 264);
-  --primary-foreground: var(--color-white);
-  --secondary: var(--color-zinc-50);
-  --secondary-foreground: var(--color-zinc-800);
-  --muted: var(--color-zinc-50);
-  --muted-foreground: var(--color-zinc-500);
+  --surface-raised: color-mix(in srgb, var(--card) 60%, transparent);
+  --foreground: #0b0d12;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: var(--pevora-green);
+  --primary-emphasis: var(--primary);
+  --primary-foreground: #ffffff;
+  --secondary: rgb(11 13 18 / 5%);
+  --secondary-foreground: var(--foreground);
+  --muted: rgb(11 13 18 / 3%);
+  --muted-foreground: #5b606b;
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
-  /* One step past the accent, so a user turn stands off the near-white canvas. */
-  --message-surface: color-mix(in srgb, var(--color-zinc-200) 55%, var(--color-zinc-100));
+  /* A user turn is a green-tinted surface, so it stands off the warm canvas without a border. */
+  --message-surface: color-mix(in srgb, var(--pevora-green) 9%, var(--background));
   --message-foreground: var(--foreground);
   --message-action: var(--primary);
   --message-action-foreground: var(--primary-foreground);
   --message-action-hover: color-mix(in srgb, var(--primary) 90%, var(--background));
-  --accent: var(--color-zinc-100);
-  --accent-foreground: var(--color-zinc-900);
-  --error: var(--color-red-500);
+  --accent: rgb(11 13 18 / 5%);
+  --accent-foreground: var(--foreground);
+  --error: var(--color-red-600);
   --error-foreground: var(--color-red-700);
   --tool-error-icon: var(--error);
   --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
   --destructive: var(--error);
-  --border: var(--color-zinc-200);
-  --input: var(--color-zinc-300);
-  --ring: var(--primary);
+  /* Fills behind white text; the dark-mode error color is too light for that. */
+  --destructive-solid: var(--destructive);
+  --border: #e2e4e9;
+  --input: rgb(11 13 18 / 16%);
+  --ring: var(--primary-emphasis);
   --destructive-foreground: var(--error-foreground);
   --info: var(--color-blue-500);
   --info-foreground: var(--color-blue-700);
   /* Read aloud: a soft wash on the block being read and a strong one on the spoken word. */
-  --read-aloud-block: color-mix(in srgb, var(--info) 9%, transparent);
-  --read-aloud-word: color-mix(in srgb, var(--info) 32%, transparent);
+  --read-aloud-block: color-mix(in srgb, var(--pevora-accent) 10%, transparent);
+  --read-aloud-word: color-mix(in srgb, var(--pevora-accent) 34%, transparent);
   /* Messages from a guest link, and the sidebar Request status. */
   --guest: var(--color-fuchsia-500);
   --guest-foreground: var(--color-fuchsia-600);
   --guest-surface: color-mix(in srgb, var(--guest) 14%, var(--message-surface));
-  --success: var(--color-emerald-500);
-  --success-foreground: var(--color-emerald-700);
+  --success: var(--pevora-accent);
+  --success-foreground: var(--pevora-green);
   --warning: var(--color-amber-500);
   --warning-foreground: var(--color-amber-700);
-  --warning-surface: color-mix(in srgb, var(--warning) 8%, transparent);
+  --warning-surface: color-mix(in srgb, var(--warning) 10%, transparent);
   --update: var(--primary);
-  --update-foreground: var(--primary);
+  --update-foreground: var(--primary-emphasis);
   /* Keep every sidebar primitive on the same light surface hierarchy, including
      portaled mobile sheets and settings navigation outside the app sidebar. */
-  --sidebar: var(--color-zinc-50);
+  --sidebar: color-mix(in srgb, #0b0d12 3%, #fcf9f0);
   --sidebar-foreground: var(--foreground);
   --sidebar-muted-foreground: var(--muted-foreground);
-  --sidebar-control-surface: var(--color-zinc-100);
-  --sidebar-row-hover: var(--color-zinc-25);
-  --sidebar-row-active: var(--color-white);
-  --sidebar-row-selected: var(--color-white);
+  --sidebar-control-surface: rgb(11 13 18 / 5%);
+  --sidebar-row-hover: rgb(11 13 18 / 4%);
+  --sidebar-row-active: #ffffff;
+  --sidebar-row-selected: #ffffff;
   --sidebar-border: var(--border);
   --sidebar-stage-fade: var(--sidebar);
   --code-background: color-mix(in srgb, var(--card) 90%, var(--background));
   --code-foreground: var(--foreground);
   --terminal-background: var(--background);
   --terminal-foreground: var(--foreground);
-  --terminal-cursor: rgb(38 56 78);
-  --terminal-selection-background: rgb(37 63 99 / 20%);
+  --terminal-cursor: var(--pevora-green);
+  --terminal-selection-background: rgb(28 99 47 / 20%);
 
   @variant dark {
     color-scheme: dark;
-    /* The canvas is true black, matching the sidebar. Raised surfaces keep the tone they had
-       over neutral-950, so cards, popovers, and the composer still lift. Borders and hover
-       states provide separation without milky gray fills. */
-    --background: #000;
-    --surface-raised: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --foreground: var(--color-neutral-100);
-    --card: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --card-foreground: var(--color-neutral-100);
-    --popover: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
-    --popover-foreground: var(--color-neutral-100);
-    --primary: oklch(0.571 0.21 264);
-    --secondary: --alpha(var(--color-white) / 3%);
-    --secondary-foreground: var(--color-neutral-100);
-    --muted: --alpha(var(--color-white) / 3%);
-    --muted-foreground: var(--color-neutral-400);
-    --accent: --alpha(var(--color-white) / 4%);
-    --accent-foreground: var(--color-neutral-100);
-    /* A user turn sits above the composer tone, level with the selected sidebar row. */
-    --message-surface: color-mix(in srgb, var(--color-neutral-950) 92%, var(--color-white));
+    --pevora-accent: #43be98;
+    --brand-mark: #ffffff;
+    --background: #0c1015;
+    --surface-raised: #181d25;
+    --foreground: #edf1f6;
+    --card: #181d25;
+    --popover: #181d25;
+    --primary-emphasis: var(--pevora-accent);
+    --secondary: rgb(237 241 246 / 6%);
+    --muted: rgb(237 241 246 / 4%);
+    --muted-foreground: #9ca4b0;
+    --accent: rgb(237 241 246 / 7%);
+    --message-surface: color-mix(in srgb, var(--pevora-accent) 13%, var(--background));
     --error: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
     --error-foreground: var(--color-red-400);
+    --destructive-solid: color-mix(in srgb, var(--destructive) 80%, var(--color-black));
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-    --border: --alpha(var(--color-white) / 8%);
-    --input: --alpha(var(--color-white) / 11%);
+    --border: #3a424e;
+    --input: color-mix(in srgb, #3a424e 86%, #edf1f6);
     --info-foreground: var(--color-blue-400);
-    --read-aloud-block: color-mix(in srgb, var(--info) 22%, transparent);
-    --read-aloud-word: color-mix(in srgb, var(--info) 55%, transparent);
+    --read-aloud-block: color-mix(in srgb, var(--pevora-accent) 16%, transparent);
+    --read-aloud-word: color-mix(in srgb, var(--pevora-accent) 44%, transparent);
     --guest-foreground: var(--color-fuchsia-300);
-    --success-foreground: var(--color-emerald-400);
+    --success-foreground: var(--pevora-accent);
     --warning-foreground: var(--color-amber-400);
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
-    --update-foreground: var(--color-blue-400);
-    --sidebar: var(--card);
+    --sidebar: color-mix(in srgb, #181d25 40%, #0c1015);
     --sidebar-control-surface: var(--muted);
-    --sidebar-row-hover: var(--accent);
-    --sidebar-row-active: var(--accent);
-    --sidebar-row-selected: var(--muted);
-    --sidebar-stage-fade: var(--card);
-    --terminal-cursor: rgb(180 203 255);
-    --terminal-selection-background: rgb(180 203 255 / 25%);
-  }
-}
-
-/* Keep both sidebar implementations (default and legacy) on the same quiet
-   zinc hierarchy: zinc-50 navigation, zinc-25 hover, and white selected/raised
-   surfaces. */
-[data-app-sidebar] {
-  --background: var(--color-zinc-25);
-  --foreground: var(--color-zinc-900);
-  --card: var(--color-white);
-  --card-foreground: var(--color-zinc-900);
-  --accent: var(--color-zinc-100);
-  --accent-foreground: var(--color-zinc-900);
-  --muted: var(--color-zinc-50);
-  --muted-foreground: var(--color-zinc-500);
-  --border: var(--color-zinc-200);
-  --input: var(--color-zinc-300);
-  --sidebar: var(--color-zinc-50);
-  --sidebar-foreground: var(--color-zinc-900);
-  --sidebar-muted-foreground: var(--color-zinc-500);
-  --sidebar-control-surface: var(--color-zinc-100);
-  --sidebar-row-hover: var(--color-zinc-25);
-  --sidebar-row-active: var(--color-white);
-  --sidebar-row-selected: var(--color-white);
-  --sidebar-border: var(--color-zinc-200);
-  --sidebar-stage-fade: var(--sidebar);
-
-  @variant dark {
-    --background: #000;
-    --foreground: #f1f3f7;
-    --card: #000;
-    --card-foreground: var(--foreground);
-    --accent: #191a1d;
-    --accent-foreground: #f7f9ff;
-    --muted: #0a0a0a;
-    --muted-foreground: #a3a3a3;
-    --border: rgb(255 255 255 / 8%);
-    --input: rgb(255 255 255 / 18%);
-    --sidebar: var(--card);
-    --sidebar-foreground: var(--foreground);
-    --sidebar-muted-foreground: var(--muted-foreground);
-    --sidebar-control-surface: var(--muted);
-    --sidebar-row-hover: color-mix(in srgb, var(--contrast-foreground) 8%, transparent);
-    --sidebar-row-active: color-mix(in srgb, var(--contrast-foreground) 11%, transparent);
-    --sidebar-row-selected: color-mix(in srgb, var(--contrast-foreground) 7%, transparent);
-    --sidebar-border: var(--border);
-    --sidebar-stage-fade: var(--card);
-    /* Row metadata sits a step below read titles (75% white). */
-    --secondary-label: #8f8f8f;
+    --sidebar-row-hover: rgb(237 241 246 / 5%);
+    --sidebar-row-active: rgb(237 241 246 / 10%);
+    --sidebar-row-selected: rgb(237 241 246 / 7%);
+    --terminal-cursor: var(--pevora-accent);
+    --terminal-selection-background: rgb(67 190 152 / 25%);
   }
 }
 
@@ -1522,6 +1482,7 @@ html[data-theme-id]:not([data-theme-id=""]) {
      the accent keeps driving surfaces, selection, and focus. Palettes without
      a distinct action color make these identical. */
   --primary: var(--app-theme-message-action);
+  --primary-emphasis: var(--primary);
   --primary-foreground: var(--app-theme-message-action-foreground);
   --secondary: var(--app-theme-secondary);
   --secondary-foreground: var(--app-theme-secondary-foreground);

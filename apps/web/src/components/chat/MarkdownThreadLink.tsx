@@ -14,7 +14,7 @@ import {
 import { unknownThreadLinkLabel } from "@t3tools/shared/threadLinksCopy";
 import { resolveLinkedThreadOpen } from "@t3tools/client-runtime/linked-thread";
 
-import { configuredHostedAppUrl } from "../../hostedPairing";
+import { linkOrigin } from "../../hostedPairing";
 import { useThreadRefs } from "../../state/entities";
 import { readPreparedConnection } from "../../state/session";
 import { useEnvironmentConnected, useEnvironmentSaved } from "../../state/environments";
@@ -32,7 +32,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 /** Origins whose thread routes show as chips: this page's, the hosted app's, the message's server's. */
 export const threadLinkOrigins = (environmentId: EnvironmentId | null) => [
   window.location.origin,
-  configuredHostedAppUrl(),
+  linkOrigin() ?? "",
   ...(environmentId ? [readPreparedConnection(environmentId)?.httpBaseUrl ?? ""] : []),
 ];
 
@@ -139,7 +139,7 @@ export function MarkdownThreadLink(props: {
               />
             }
             aria-label={gt`Thread, ${{ title }}`}
-            data-markdown-copy={formatHostedThreadLink(writtenRef, title, configuredHostedAppUrl())}
+            data-markdown-copy={formatHostedThreadLink(writtenRef, title, linkOrigin())}
           >
             <MessagesSquareIcon />
             <ContextChipLabel>{title}</ContextChipLabel>
@@ -159,7 +159,7 @@ export function MarkdownThreadLink(props: {
     <ThreadContextChip
       record={{ ...ref, title }}
       projectId={resolved?.metadata.projectId ?? null}
-      copyMarkdown={formatHostedThreadLink(ref, title, configuredHostedAppUrl())}
+      copyMarkdown={formatHostedThreadLink(ref, title, linkOrigin())}
     />
   );
 }

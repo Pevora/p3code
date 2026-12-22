@@ -14,8 +14,6 @@ export const sv: Messages = {
     githubStars: "{stars} GitHub-stjärnor",
     language: "Språk",
     mitLicensed: "MIT-licensierad",
-    iosApp: "App för iOS",
-    androidApp: "App för Android",
     terms: "Villkor",
     privacy: "Integritet",
     security: "Säkerhet",
@@ -29,10 +27,7 @@ export const sv: Messages = {
     downloadForMac: "Ladda ned för macOS",
     downloadForWindows: "Ladda ned för Windows",
     downloadForLinux: "Ladda ned för Linux",
-    downloadForIos: "Ladda ned för iOS",
-    downloadForAndroid: "Ladda ned för Android",
     sourceLink: "Sno koden (lagligt)",
-    alsoOnPhone: "På mobilen:",
     screenshotAlt: "T3 Code kör subagenter från Claude, Codex, Muse och Gemini i samma tråd",
     endorsementsTitle: "Tolererat av över {users} utvecklare",
     endorsementsSub: "Några har till och med tweetat om det.",
@@ -83,7 +78,7 @@ export const sv: Messages = {
   download: {
     title: "Ladda ned T3 Code för macOS, Windows och Linux | T3 Code",
     description:
-      "Ladda ned den officiella skrivbordsappen T3 Code för macOS, Windows eller Linux, eller hämta apparna för iOS och Android. t3.codes är den enda officiella webbplatsen för nedladdning.",
+      "Ladda ned den officiella skrivbordsappen T3 Code för macOS, Windows eller Linux. t3.codes är den enda officiella webbplatsen för nedladdning.",
     breadcrumb: "Ladda ned",
     heading: "Ladda ned T3 Code",
     channelLabel: "Releasekanal",
@@ -93,8 +88,6 @@ export const sv: Messages = {
     intelLink: "Ladda ned x64-bygget",
     linuxNote:
       "Installera .deb-paketet eller kör AppImage-filen direkt för att få uppdateringar i appen. Uppackade kopior kan inte uppdatera sig själva.",
-    mobile: "Mobil",
-    iphoneIpad: "iPhone & iPad",
     terminal: "Terminal",
     tryOnce: "Eller testa en gång utan att installera:",
     allBuilds: "Alla byggen finns på {link}",

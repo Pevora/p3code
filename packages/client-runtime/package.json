@@ -3,11 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./mobile-terminal-input": "./src/mobileTerminalInput.ts",
-    "./mobile-thread-title": "./src/mobileThreadTitle.ts",
     "./list-format": "./src/listFormat.ts",
     "./read-aloud": "./src/readAloud.ts",
-    "./welcome-motion": "./src/welcomeMotion.ts",
     "./navigation-entries": {
       "types": "./src/navigationEntries.ts",
       "default": "./src/navigationEntries.ts"
@@ -332,10 +329,6 @@
       "types": "./src/state/auth.ts",
       "default": "./src/state/auth.ts"
     },
-    "./state/asset-image-cache-key": {
-      "types": "./src/state/assetImageCacheKey.ts",
-      "default": "./src/state/assetImageCacheKey.ts"
-    },
     "./state/assets": {
       "types": "./src/state/assets.ts",
       "default": "./src/state/assets.ts"
@@ -612,18 +605,6 @@
       "types": "./src/state/threadOutbox.ts",
       "default": "./src/state/threadOutbox.ts"
     },
-    "./state/home-project-scopes": {
-      "types": "./src/state/homeProjectScopes.ts",
-      "default": "./src/state/homeProjectScopes.ts"
-    },
-    "./state/thread-order-hold": {
-      "types": "./src/state/threadOrderHold.ts",
-      "default": "./src/state/threadOrderHold.ts"
-    },
-    "./state/thread-provider-instance": {
-      "types": "./src/state/threadProviderInstance.ts",
-      "default": "./src/state/threadProviderInstance.ts"
-    },
     "./state/thread-order": {
       "types": "./src/state/threadOrder.ts",
       "default": "./src/state/threadOrder.ts"
@@ -803,10 +784,6 @@
     "./diff-count": {
       "types": "./src/diffCount.ts",
       "default": "./src/diffCount.ts"
-    },
-    "./word-diff-coverage": {
-      "types": "./src/wordDiffCoverage.ts",
-      "default": "./src/wordDiffCoverage.ts"
     },
     "./mcp-apps": {
       "types": "./src/mcpApps/host.ts",
@@ -1020,7 +997,6 @@
     "entities": "8.1.0",
     "gt-i18n": "12.0.0-samsara.21",
     "jszip": "3.10.1",
-    "lucide": "0.564.0",
     "three": "0.180.0",
     "unbash": "^5.0.0"
   },

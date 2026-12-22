@@ -995,7 +995,10 @@ export const AdvertisedEndpointListRow = memo(function AdvertisedEndpointListRow
   return (
     <div className={endpointRowClassName(isAvailable)}>
       {isDefault ? (
-        <span className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" aria-hidden />
+        <span
+          className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary-emphasis"
+          aria-hidden
+        />
       ) : null}
       <div className="flex min-h-7 min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         <div className="flex min-h-7 min-w-0 flex-1 items-center gap-3">

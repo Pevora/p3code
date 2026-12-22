@@ -1,10 +1,8 @@
 import { useGT } from "gt-react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import type { CSSProperties } from "react";
-import {
-  STANDARD_THEME_PREVIEW_COLORS as SHARED_STANDARD_THEME_PREVIEW_COLORS,
-  THEME_PREVIEW_RENDER_SPECS,
-} from "@t3tools/shared/themePreview";
+import { PEVORA_DARK_THEME_COLORS, PEVORA_LIGHT_THEME_COLORS } from "@t3tools/shared/themePalettes";
+import { THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared/themePreview";
 import { cn } from "../../lib/utils";
 import {
   getThemeColorsForMode,
@@ -41,25 +39,30 @@ const STANDARD_THEME_PREVIEW_COLORS: Record<
   Readonly<Record<ThemePreviewRole, string>>
 > = {
   light: {
-    sidebar: "#fafafa",
-    surface: "#ffffff",
-    accentSurface: "#f4f4f5",
-    messageSurface: "#e4e4e7",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.light,
+    canvas: PEVORA_LIGHT_THEME_COLORS.canvas,
+    sidebar: PEVORA_LIGHT_THEME_COLORS.sidebar,
+    surface: PEVORA_LIGHT_THEME_COLORS.surface,
+    accent: PEVORA_LIGHT_THEME_COLORS.accentSurface,
+    accentSurface: PEVORA_LIGHT_THEME_COLORS.accentSurface,
+    messageSurface: PEVORA_LIGHT_THEME_COLORS.messageSurface,
+    messageAction: PEVORA_LIGHT_THEME_COLORS.messageAction,
   },
   dark: {
-    sidebar: "#0f0f10",
-    surface: "#121212",
-    accentSurface: "#27272a",
-    messageSurface: "#27272a",
-    ...SHARED_STANDARD_THEME_PREVIEW_COLORS.dark,
+    canvas: PEVORA_DARK_THEME_COLORS.canvas,
+    sidebar: PEVORA_DARK_THEME_COLORS.sidebar,
+    surface: PEVORA_DARK_THEME_COLORS.surface,
+    accent: PEVORA_DARK_THEME_COLORS.accentSurface,
+    accentSurface: PEVORA_DARK_THEME_COLORS.accentSurface,
+    messageSurface: PEVORA_DARK_THEME_COLORS.messageSurface,
+    messageAction: PEVORA_DARK_THEME_COLORS.messageAction,
   },
 };
 
 export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
     id: "default",
-    label: "T3 Code",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- brand name
+    label: "Pevora",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,
       colors: STANDARD_THEME_PREVIEW_COLORS[mode],

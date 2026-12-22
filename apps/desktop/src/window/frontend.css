@@ -1,16 +1,17 @@
 :root {
   color-scheme: light dark;
   font:
-    13px/1.45 -apple-system,
+    13px/1.45 Poppins,
+    -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     system-ui,
     sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --text: light-dark(#18181b, #f5f5f5);
-  --muted: light-dark(#62626b, #a3a3a3);
-  --border: light-dark(#d4d4d8, #393939);
-  --accent: light-dark(oklch(0.488 0.217 264), oklch(0.571 0.21 264));
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --text: light-dark(#0b0d12, #edf1f6);
+  --muted: light-dark(#5b606b, #9ca4b0);
+  --border: light-dark(#e2e4e9, #3a424e);
+  --accent: light-dark(#1c632f, #43be98);
   --warning: light-dark(#92400e, #fbbf24);
 }
 * {
@@ -23,7 +24,7 @@ p {
 }
 body {
   color: var(--text);
-  background: light-dark(#fdfdfd, #101010);
+  background: light-dark(#fcf9f0, #0c1015);
 }
 h1 {
   font-size: 18px;
@@ -33,27 +34,28 @@ input,
 button {
   height: 34px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: light-dark(white, #1c1c1c);
+  border-radius: 12px;
+  background: light-dark(white, #181d25);
   color: inherit;
   font: inherit;
   box-shadow: 0 1px 2px #0000000a;
 }
 button {
+  border-radius: 999px;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 16px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 button:hover {
-  background: light-dark(#f4f4f5, #292929);
+  background: light-dark(#f0ede5, #262b33);
 }
 .primary {
-  background: var(--accent);
+  background: #1c632f;
   color: white;
   border-color: transparent;
   box-shadow:
@@ -61,7 +63,7 @@ button:hover {
     0 1px 2px #0001;
 }
 .primary:hover {
-  background: color-mix(in srgb, var(--accent) 90%, white);
+  background: color-mix(in srgb, #1c632f 90%, white);
 }
 button:active {
   box-shadow: inset 0 1px 3px #0002;

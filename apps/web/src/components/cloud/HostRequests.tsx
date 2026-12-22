@@ -69,7 +69,7 @@ function HostRequestDetails({ request }: { readonly request: RelayHostRequest })
     <>
       <p>
         <T>
-          Reported: <Var>{platform}</Var> <Var>{arch}</Var>, T3 Code{" "}
+          Reported: <Var>{platform}</Var> <Var>{arch}</Var>, P3 Code{" "}
           <Var>{request.reported.version}</Var>
         </T>
       </p>
@@ -195,7 +195,7 @@ function HostRequestWatcher({ accountId }: { readonly accountId: string }) {
   );
 }
 
-/** Machines asking to join this account through `t3 connect --for`. Hidden when there are none. */
+/** Machines asking to join this account through `p3 connect --for`. Hidden when there are none. */
 export function T3ConnectHostRequests() {
   const m = useMessages();
   const now = Date.parse(`${useNowMinute()}:00.000Z`);

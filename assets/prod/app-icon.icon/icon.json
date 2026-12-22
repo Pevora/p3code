@@ -1,13 +1,14 @@
 {
   "fill": {
-    "solid": "display-p3:0.00000,0.00000,0.00000,1.00000"
+    "solid": "srgb:0.98824,0.97647,0.94118,1.00000"
   },
   "groups": [
     {
       "layers": [
         {
+          "glass": false,
           "image-name": "text.svg",
-          "name": "Text",
+          "name": "Pevora mark",
           "position": {
             "scale": 8.5,
             "translation-in-points": [0, 0]
@@ -15,11 +16,11 @@
         }
       ],
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.5
+        "kind": "none",
+        "opacity": 0
       },
       "translucency": {
-        "enabled": true,
+        "enabled": false,
         "value": 0.5
       }
     }

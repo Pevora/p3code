@@ -10,19 +10,19 @@
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #fff;
-        --fg: #111;
-        --muted: #666;
-        --line: #ddd;
-        --code: #f4f4f4;
+        --bg: #fcf9f0;
+        --fg: #0b0d12;
+        --muted: #5b606b;
+        --line: #e2e4e9;
+        --code: #fff;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #000;
-          --fg: #fff;
-          --muted: #999;
-          --line: #333;
-          --code: #111;
+          --bg: #0c1015;
+          --fg: #edf1f6;
+          --muted: #9ca4b0;
+          --line: #3a424e;
+          --code: #181d25;
         }
       }
       html,
@@ -34,7 +34,8 @@
       }
       body {
         font:
-          13px/1.5 system-ui,
+          13px/1.5 Poppins,
+          system-ui,
           -apple-system,
           "Segoe UI",
           sans-serif;
@@ -46,6 +47,7 @@
       }
       h1 {
         font-size: 18px;
+        font-weight: 600;
         margin: 0;
       }
       p {
@@ -63,13 +65,13 @@
         color: var(--fg);
         text-decoration: none;
         border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 6px 12px;
+        border-radius: 999px;
+        padding: 6px 16px;
       }
       .button.primary {
-        background: var(--fg);
-        color: var(--bg);
-        border-color: var(--fg);
+        background: #1c632f;
+        color: #fff;
+        border-color: #1c632f;
       }
       pre {
         flex: 1;
@@ -78,10 +80,11 @@
         overflow: auto;
         background: var(--code);
         border: 1px solid var(--line);
-        border-radius: 6px;
-        padding: 10px;
+        border-radius: 12px;
+        padding: 12px;
         font:
-          11px/1.4 ui-monospace,
+          11px/1.4 "Geist Mono",
+          ui-monospace,
           Menlo,
           Consolas,
           monospace;

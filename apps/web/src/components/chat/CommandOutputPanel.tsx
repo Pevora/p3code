@@ -207,7 +207,7 @@ function OutputResizeHandle({
     >
       <span
         aria-hidden
-        className="h-0.5 w-8 rounded-full bg-muted-foreground/35 group-hover:bg-muted-foreground group-focus-visible:bg-primary group-active:bg-primary"
+        className="h-0.5 w-8 rounded-full bg-muted-foreground/35 group-hover:bg-muted-foreground group-focus-visible:bg-primary-emphasis group-active:bg-primary-emphasis"
       />
     </div>
   );

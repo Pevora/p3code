@@ -254,7 +254,7 @@ export function encodeSpeechWav(samples: Float32Array | { readonly s16le: Uint8A
   return new Uint8Array(buffer);
 }
 
-export function voiceM4aMode(capabilities: object | undefined) {
+function voiceM4aMode(capabilities: object | undefined) {
   const mode = capabilities && "voiceM4a" in capabilities ? capabilities.voiceM4a : undefined;
   return mode === "decode" || mode === "passthrough" ? mode : undefined;
 }

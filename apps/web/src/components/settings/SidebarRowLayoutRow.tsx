@@ -669,7 +669,7 @@ function PreviewWidthHandle(props: {
       aria-label={gt`Preview width`}
       aria-valuenow={props.width}
       tabIndex={0}
-      className="absolute inset-y-0 -end-2 w-3 cursor-col-resize touch-none rounded-sm outline-none after:absolute after:inset-y-2 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-border hover:after:bg-primary/60 focus-visible:after:bg-primary"
+      className="absolute inset-y-0 -end-2 w-3 cursor-col-resize touch-none rounded-sm outline-none after:absolute after:inset-y-2 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-border hover:after:bg-primary/60 focus-visible:after:bg-primary-emphasis"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         dragRef.current = { x: event.clientX, width: props.width };
@@ -956,7 +956,7 @@ function HeightSketch(props: { same: boolean }) {
 
 const INSERTION_MARK_CLASS_NAME =
   // Negative margins cancel the lane's gap, so the mark does not push items aside.
-  "-mx-[4px] h-5 w-0.5 shrink-0 rounded-full bg-primary";
+  "-mx-[4px] h-5 w-0.5 shrink-0 rounded-full bg-primary-emphasis";
 
 type DropTarget = { line: SidebarRowLine; index: number };
 type Drag = { key: string; target: DropTarget | null };

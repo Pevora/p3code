@@ -1,0 +1,29 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["apps/desktop/src/app/startupRecovery.html"],
+        "createdAt": "2026-12-22T04:43:52.836Z",
+        "reason": "Pevora brand guidelines supplied by the user: light background is #FCF9F0"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": ["apps/web/index.html"],
+        "createdAt": "2026-12-22T04:43:52.850Z",
+        "reason": "Pevora brand guidelines supplied by the user: light background is #FCF9F0"
+      },
+      {
+        "rule": "broken-image",
+        "value": "*",
+        "files": ["apps/web/src/components/guest/GuestPage.tsx"],
+        "createdAt": "2026-12-22T05:27:59.474Z",
+        "reason": "Claude: false positive, StagedImage sets src from an object URL in its ref callback"
+      }
+    ]
+  }
+}

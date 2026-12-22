@@ -100,7 +100,7 @@ const STROKE_COLORS = [PRIMARY_COLOR, "#ef4444", "#f59e0b", "#22c55e", "#ffffff"
 function resolveColor(color: string): string {
   if (color !== PRIMARY_COLOR) return color;
   return (
-    getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#2563eb"
+    getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#1c632f"
   );
 }
 

@@ -198,7 +198,7 @@ function LocalSpeechModel({
                 className="h-1 overflow-hidden rounded-full bg-muted forced-colors:border"
               >
                 <div
-                  className="h-full bg-primary transition-[width] duration-200 forced-colors:bg-[Highlight]"
+                  className="h-full bg-primary-emphasis transition-[width] duration-200 forced-colors:bg-[Highlight]"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -1012,7 +1012,7 @@ export function ReadAloudSettingsSection() {
                     ? readAloudController.stop()
                     : void readAloudController.start(
                         "read-aloud-preview",
-                        gt`This is T3 Code. Your agent’s response is ready to read aloud.`,
+                        gt`This is P3 Code. Your agent’s response is ready to read aloud.`,
                         settings,
                       )
                 }
