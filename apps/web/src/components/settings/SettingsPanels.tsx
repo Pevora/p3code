@@ -45,6 +45,7 @@ import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { APP_VERSION } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
+import { AgentInstructionsSettings } from "./AgentInstructionsSettings";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import {
   canCheckForUpdate,
@@ -625,6 +626,9 @@ export function useSettingsRestore(onRestored?: () => void) {
       : []),
     ...(settings.confirmQuit !== DEFAULT_UNIFIED_SETTINGS.confirmQuit ? [gt`Quit shortcut`] : []),
     ...(isTextGenerationModelDirty ? [gt`Text generation model`] : []),
+    ...(settings.agentInstructions !== DEFAULT_UNIFIED_SETTINGS.agentInstructions
+      ? [gt`Agent instructions`]
+      : []),
     ...(settings.threadTitleInstructions !== DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions
       ? [gt`Thread title instructions`]
       : []),
@@ -745,6 +749,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       confirmThreadUnpin: DEFAULT_UNIFIED_SETTINGS.confirmThreadUnpin,
       confirmQuit: DEFAULT_UNIFIED_SETTINGS.confirmQuit,
       textGenerationModelSelection: DEFAULT_UNIFIED_SETTINGS.textGenerationModelSelection,
+      agentInstructions: DEFAULT_UNIFIED_SETTINGS.agentInstructions,
       threadTitleInstructions: DEFAULT_UNIFIED_SETTINGS.threadTitleInstructions,
       sidebarRowLayout: DEFAULT_UNIFIED_SETTINGS.sidebarRowLayout,
       sidebarRowLayoutSetAt: localSidebarRowLayoutSetAt(),
@@ -2148,6 +2153,8 @@ export function ThreadsSettingsPanel() {
       </SettingsSection>
 
       <ProjectDefaultsSettings category="general" />
+
+      <AgentInstructionsSettings />
 
       {!isProjectScope ? (
         <SettingsSection id="snooze" title={gt`Snooze`}>

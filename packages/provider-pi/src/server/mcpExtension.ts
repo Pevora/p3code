@@ -2,6 +2,7 @@
 import {
   stripFrontmatter,
   type AgentToolResult,
+  type BeforeAgentStartEvent,
   type CompactionResult,
   type ExtensionAPI,
   type ExtensionContext,
@@ -332,6 +333,20 @@ function createMcpClient(endpoint: string, token: string) {
   };
 }
 
+function addSystemPromptSection(event: BeforeAgentStartEvent, name: string, text: string) {
+  const sections = event.systemPromptOptions?.sections;
+  if (
+    sections &&
+    typeof sections === "object" &&
+    event.systemPromptOptions?.forceSystemPrompt === undefined
+  ) {
+    // A full prompt override bypasses Pi's later section rendering.
+    sections[name] = text;
+    return undefined;
+  }
+  return { systemPrompt: event.systemPrompt + "\n\n" + text };
+}
+
 export default async function t3McpExtension(pi: ExtensionAPI) {
   // RPC has no trust prompt, so Pi skips an untrusted folder's protected resources. Session
   // replacement reruns this factory without project_trust, and T3 drops notices outside a turn,
@@ -395,6 +410,19 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
     handler: async (args) => {
       serviceTier = args.trim() || undefined;
     },
+  });
+
+  // Sent as a command because Pi keeps the environment it started with, and the text can change.
+  let projectInstructions = "";
+  pi.registerCommand(piMcpConfig.PROJECT_INSTRUCTIONS_COMMAND, {
+    description: "Set the project instructions P3 Code adds to the system prompt",
+    handler: async (args) => {
+      projectInstructions = Buffer.from(args.trim(), "base64").toString("utf8");
+    },
+  });
+  pi.on("before_agent_start", (event) => {
+    if (projectInstructions === "") return;
+    return addSystemPromptSection(event, "t3_code_project_instructions", projectInstructions);
   });
 
   // Off until T3 asks, so the status exists only while background compaction is on.
@@ -850,16 +878,6 @@ export default async function t3McpExtension(pi: ExtensionAPI) {
       "\n\n" +
       piMcpConfig.PULL_REQUEST_LINKING_INSTRUCTIONS +
       (env(piMcpConfig.BROWSER_TOOLS_ENV) === "1" ? "\n\n" + piMcpConfig.BROWSER_INSTRUCTIONS : "");
-    const sections = event.systemPromptOptions?.sections;
-    if (
-      sections &&
-      typeof sections === "object" &&
-      event.systemPromptOptions?.forceSystemPrompt === undefined
-    ) {
-      // A full prompt override bypasses Pi's later section rendering.
-      sections.t3_code_orchestration = instructions;
-      return undefined;
-    }
-    return { systemPrompt: event.systemPrompt + "\n\n" + instructions };
+    return addSystemPromptSection(event, "t3_code_orchestration", instructions);
   });
 }

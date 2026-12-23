@@ -597,6 +597,34 @@ export const layerWithOptions = (
             Effect.map((settings) => settings.agentFeedback.mode),
             Effect.orElseSucceed(() => "off" as const),
           );
+      // Read per turn, so an edit reaches open threads with their next message.
+      const withProjectInstructions = <
+        Input extends
+          | ProviderAdapter.ProviderAdapterResumeTurnInput
+          | ProviderAdapter.ProviderAdapterTurnInput,
+      >(
+        input: Input,
+      ) =>
+        Option.isNone(serverSettings)
+          ? Effect.succeed(input)
+          : serverSettings.value.getSettings.pipe(
+              Effect.map((settings) => {
+                const projectInstructions = resolveProjectSettings(
+                  settings,
+                  input.appThread.projectId,
+                ).settings.agentInstructions;
+                return projectInstructions === "" ? input : { ...input, projectInstructions };
+              }),
+              Effect.catch((cause) =>
+                Effect.logWarning(
+                  "Could not read project instructions; the turn runs without them.",
+                  {
+                    threadId: input.threadId,
+                    cause,
+                  },
+                ).pipe(Effect.as(input)),
+              ),
+            );
       const mcpProjectFor = (settings: ServerSettingsValue, thread: OrchestrationV2AppThread) => ({
         id: thread.projectId,
         servers: new Set(
@@ -3116,8 +3144,10 @@ export const layerWithOptions = (
           startTurn: (input) =>
             busyTurn(input, () =>
               prepareTextCache(input.message.attachments).pipe(
-                Effect.andThen(agentFeedbackMode),
-                Effect.flatMap((agentFeedback) => runtime.startTurn({ ...input, agentFeedback })),
+                Effect.andThen(Effect.all([agentFeedbackMode, withProjectInstructions(input)])),
+                Effect.flatMap(([agentFeedback, turn]) =>
+                  runtime.startTurn({ ...turn, agentFeedback }),
+                ),
                 turnMetrics("send", input.modelSelection.model),
               ),
             ),
@@ -3126,7 +3156,8 @@ export const layerWithOptions = (
             : {
                 resumeTurn: (input: ProviderAdapter.ProviderAdapterResumeTurnInput) =>
                   busyTurn(input, () =>
-                    runtime.resumeTurn!(input).pipe(
+                    withProjectInstructions(input).pipe(
+                      Effect.flatMap((turn) => runtime.resumeTurn!(turn)),
                       turnMetrics("resume", input.modelSelection.model),
                     ),
                   ),
@@ -3136,7 +3167,8 @@ export const layerWithOptions = (
             : {
                 compactThread: (input: ProviderAdapter.ProviderAdapterTurnInput) =>
                   busyTurn(input, () =>
-                    runtime.compactThread!(input).pipe(
+                    withProjectInstructions(input).pipe(
+                      Effect.flatMap((turn) => runtime.compactThread!(turn)),
                       turnMetrics("compact", input.modelSelection.model),
                     ),
                   ),

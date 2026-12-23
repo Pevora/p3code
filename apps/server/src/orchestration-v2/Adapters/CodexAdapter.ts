@@ -155,7 +155,10 @@ import {
   codexDecodedAudioBytes,
   isCodexAudio,
 } from "../../provider/CodexAudio.ts";
-import { buildCodexAdditionalContext } from "../../provider/CodexDeveloperInstructions.ts";
+import {
+  buildCodexAdditionalContext,
+  buildCodexProjectInstructionsContext,
+} from "../../provider/CodexDeveloperInstructions.ts";
 import {
   describeMcpElicitation,
   persistableCodexMcpTool,
@@ -993,6 +996,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
     readonly models?: ReadonlyArray<ServerProviderModel>;
     readonly hasT3Mcp?: boolean;
     readonly agentFeedback?: AgentFeedbackMode;
+    readonly projectInstructions?: string | undefined;
     readonly browserToolsAvailable?: boolean;
     readonly deviceToolsAvailable?: boolean;
     readonly homeWidgetsAvailable?: boolean;
@@ -1051,12 +1055,13 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapter.buildCodexTurnS
       workspaceInstructions === ""
         ? undefined
         : { t3_code_workspace: { kind: "application" as const, value: workspaceInstructions } };
-    const additionalContext =
-      t3Context === undefined &&
-      workspaceContext === undefined &&
-      Object.keys(appContext).length === 0
-        ? undefined
-        : { ...t3Context, ...workspaceContext, ...appContext };
+    const mergedContext = {
+      ...t3Context,
+      ...workspaceContext,
+      ...buildCodexProjectInstructionsContext(input.projectInstructions),
+      ...appContext,
+    };
+    const additionalContext = Object.keys(mergedContext).length === 0 ? undefined : mergedContext;
     return yield* decodeCodexTurnStartParams({
       threadId: input.nativeThreadId,
       input: input.codexInput,
@@ -9276,6 +9281,7 @@ export const makeCodexAdapter = Effect.fn("makeCodexAdapter")(function* (
               modelSelection: turnInput.modelSelection,
               hasT3Mcp: mcpSession !== undefined,
               agentFeedback: turnInput.agentFeedback ?? "off",
+              projectInstructions: turnInput.projectInstructions,
               browserToolsAvailable: mcpSession?.browserToolsAvailable ?? true,
               deviceToolsAvailable: mcpSession?.capabilities?.has("device") ?? false,
               homeWidgetsAvailable: Option.exists(

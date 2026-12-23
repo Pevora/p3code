@@ -58,6 +58,7 @@ import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as PubSub from "effect/PubSub";
@@ -235,6 +236,11 @@ export class DeviceService extends Context.Service<
       input: DeviceConfigureInput,
     ) => Effect.Effect<DeviceServiceState, DeviceError>;
     readonly list: Effect.Effect<DeviceServiceState, DeviceError>;
+    /**
+     * `list` for a view that refreshes on its own: starts at most this machine's installed hub, and
+     * leaves disconnected or failed hosts for the user to retry.
+     */
+    readonly refreshInBackground: Effect.Effect<DeviceServiceState, DeviceError>;
     readonly updateTool: (tool: "hub" | "agent") => Effect.Effect<DeviceServiceState, DeviceError>;
     readonly inspect: Effect.Effect<DeviceServiceState>;
     readonly retryHost: (hostId: DeviceHostId) => Effect.Effect<DeviceServiceState, DeviceError>;
@@ -444,7 +450,11 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
   // Uninterruptible so a committed retirement always prunes, even if its caller is cancelled.
   const publish = (update: (state: DeviceServiceState) => DeviceServiceState) =>
     SynchronizedRef.modifyEffect(stateRef, ({ state }) => {
-      const next = { ...update(state), revision: state.revision + 1 };
+      const updated = update(state);
+      // Views refresh listings on a timer; an unchanged one must not reach every client.
+      if (Equal.equals(updated, state))
+        return Effect.succeed([{ next: state, retired: false }, { state }] as const);
+      const next = { ...updated, revision: state.revision + 1 };
       const retired = state.sessions.some((session) => !next.sessions.includes(session));
       return PubSub.publish(statePubSub, next).pipe(
         Effect.as([{ next, retired }, { state: next }] as const),
@@ -776,14 +786,18 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
   });
   const syncSettings = lifecycleLock.withPermit(applySettings);
 
-  const list: DeviceService["Service"]["list"] = Effect.gen(function* () {
+  const listHosts = Effect.fnUntraced(function* (
+    readyHost: (
+      host: DeviceHost.DeviceHost["Service"],
+    ) => Effect.Effect<DeviceReadiness | null, DeviceError>,
+  ) {
     if (!(yield* syncSettings).enabled) return (yield* SynchronizedRef.get(stateRef)).state;
     yield* Effect.forEach(
       hosts.values(),
       (host) => {
         const startedAt = listingRevisions.get(host.id) ?? 0;
         return Effect.gen(function* () {
-          const ready = yield* readinessIfSupported(host.id);
+          const ready = yield* readyHost(host);
           if (ready) yield* refresh(ready);
         }).pipe(
           Effect.catch((error) =>
@@ -801,7 +815,21 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       { concurrency: 4 },
     );
     return (yield* SynchronizedRef.get(stateRef)).state;
-  }).pipe(Effect.withSpan("DeviceService.list"));
+  });
+
+  const list: DeviceService["Service"]["list"] = listHosts((host) =>
+    readinessIfSupported(host.id),
+  ).pipe(Effect.withSpan("DeviceService.list"));
+
+  const refreshInBackground: DeviceService["Service"]["refreshInBackground"] = listHosts((host) =>
+    Effect.gen(function* () {
+      const { state } = yield* SynchronizedRef.get(stateRef);
+      const untried = state.hostStatuses[host.id] === undefined;
+      if (host.id === LOCAL_DEVICE_HOST_ID && untried && (yield* host.summary).hubInstalled)
+        return yield* readinessIfSupported(host.id);
+      return yield* currentReadiness(host.id);
+    }),
+  ).pipe(Effect.withSpan("DeviceService.refreshInBackground"));
 
   const inspect = Effect.gen(function* () {
     yield* Effect.forEach(
@@ -1562,6 +1590,7 @@ export const makeWithHosts = Effect.fn("DeviceService.makeWithHosts")(function* 
       subscribe: PubSub.subscribe(statePubSub),
       configure,
       list,
+      refreshInBackground,
       open,
       close,
       stopLocalHelpers: lifecycleLock.withPermit(

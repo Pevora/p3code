@@ -1116,6 +1116,13 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "agent-instructions",
+    title: msg("Agent instructions"),
+    to: "/settings/threads",
+    scope: "project-defaults",
+    searchTerms: [msg("custom project instructions system prompt rules agents.md claude.md")],
+  },
+  {
     id: "thread-title-instructions",
     title: msg("Thread title instructions"),
     to: "/settings/threads",

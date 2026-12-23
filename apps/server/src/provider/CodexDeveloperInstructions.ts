@@ -1,6 +1,9 @@
 import type { AgentFeedbackMode } from "@t3tools/contracts";
 import type { V2TurnStartParams__AdditionalContextEntry } from "effect-codex-app-server/schema";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import {
+  buildProjectInstructions,
+  buildRuntimeInstructions,
+} from "@t3tools/provider-core/server/runtimeInstructions";
 
 import {
   T3_CODE_BROWSER_TOOL_INSTRUCTIONS,
@@ -37,6 +40,47 @@ export interface CodexRuntimeInfo {
   readonly model: string;
   readonly modelName?: string | undefined;
   readonly reasoningEffort?: string | undefined;
+}
+
+const PROJECT_INSTRUCTIONS_ENTRY_MAX_BYTES =
+  CODEX_ADDITIONAL_CONTEXT_VALUE_MAX_BYTES - Buffer.byteLength(buildProjectInstructions("-"));
+
+/** The project's instructions, split at line breaks where possible so no entry is truncated. */
+export function buildCodexProjectInstructionsContext(
+  instructions: string | undefined,
+): Record<string, V2TurnStartParams__AdditionalContextEntry> {
+  const parts: Array<string> = [];
+  let part = "";
+  let partBytes = 0;
+  const flush = () => {
+    if (part.trim() !== "") parts.push(part);
+    part = "";
+    partBytes = 0;
+  };
+  // Escaping a nested tag turns each bracket into three bytes, so count brackets that way.
+  const size = (text: string) => Buffer.byteLength(text.replaceAll(/[<>]/g, "‹"));
+  for (const line of (instructions ?? "").split(/(?<=\n)/)) {
+    const lineBytes = size(line);
+    if (partBytes + lineBytes > PROJECT_INSTRUCTIONS_ENTRY_MAX_BYTES) flush();
+    if (lineBytes <= PROJECT_INSTRUCTIONS_ENTRY_MAX_BYTES) {
+      part += line;
+      partBytes += lineBytes;
+      continue;
+    }
+    for (const character of line) {
+      const characterBytes = size(character);
+      if (partBytes + characterBytes > PROJECT_INSTRUCTIONS_ENTRY_MAX_BYTES) flush();
+      part += character;
+      partBytes += characterBytes;
+    }
+  }
+  flush();
+  return Object.fromEntries(
+    parts.map((text, index) => [
+      `t3_code_project_instructions_${String(index + 1).padStart(2, "0")}`,
+      { kind: "application" as const, value: buildProjectInstructions(text) },
+    ]),
+  );
 }
 
 /** Keep this outside collaboration mode; model-catalog mode text overrides client developer_instructions. */

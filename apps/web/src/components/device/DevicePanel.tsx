@@ -6,6 +6,7 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import { ArrowUpRight, CircleAlert, Play, Smartphone, Square, X } from "lucide-react";
+import { runningVirtualDevices } from "@t3tools/client-runtime/state/device";
 import { useAtomMount } from "@effect/atom-react";
 import { T, useGT, useMessages, Var } from "gt-react";
 import { type ReactNode, useState } from "react";
@@ -114,7 +115,7 @@ export function DevicePanel(props: {
     : undefined;
 
   const grouped = groupDevices(state);
-  const stoppable = state.devices.filter((device) => device.booted && !device.physical);
+  const stoppable = runningVirtualDevices(state);
 
   const startOperation = (pending: DeviceSummary | null) => {
     const started = { scope, pending, error: null };

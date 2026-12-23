@@ -1,4 +1,4 @@
-import { WS_METHODS } from "@t3tools/contracts";
+import { type DeviceServiceState, WS_METHODS } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 
 import type { EnvironmentRegistry } from "../connection/registry.ts";
@@ -7,6 +7,10 @@ import {
   createEnvironmentRpcCommand,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "./runtime.ts";
+
+/** Simulators and emulators that are on. Physical devices are left out: they cannot be stopped. */
+export const runningVirtualDevices = (state: Pick<DeviceServiceState, "devices">) =>
+  state.devices.filter((device) => device.booted && !device.physical);
 
 export function createDeviceEnvironmentAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry | R, E>,
@@ -60,6 +64,11 @@ export function createDeviceEnvironmentAtoms<R, E>(
       tag: WS_METHODS.deviceList,
       scheduler,
       concurrency,
+    }),
+    // Outside the shared lane, so a slow background listing never holds up stopping a device.
+    refresh: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:device:refresh",
+      tag: WS_METHODS.deviceList,
     }),
     open: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:device:open",

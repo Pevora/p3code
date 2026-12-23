@@ -46,6 +46,7 @@ import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/to
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { ThreadSimulatorRows, useRunningSimulators } from "./ThreadSimulatorRows";
 import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
 
 const SERVER_PAGE_COUNT = 4;
@@ -58,7 +59,8 @@ interface ThreadServersPanelProps {
 }
 
 /**
- * Local servers the thread's terminals and agent started. Hidden while none run. Memoized: the
+ * Local servers the thread's terminals and agent started, and the environment's running simulators.
+ * Hidden while none run. Memoized: the
  * details card builds this element inside a render prop, so each server config push re-creates it.
  */
 export const ThreadServersPanel = memo(function ThreadServersPanel(props: ThreadServersPanelProps) {
@@ -74,6 +76,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
   const m = useMessages();
   const gt = useGT();
   const servers = useThreadDiscoveredPorts(props);
+  const simulators = useRunningSimulators(props.environmentId);
   const canOpen = useEnvironmentScope(props.environmentId, AuthPreviewOperateScope);
   const canStop = useAtomValue(
     previewEnvironment.stopLocalServer.permissionAtom(props.environmentId),
@@ -101,7 +104,7 @@ function ThreadServersList(props: ThreadServersPanelProps) {
   const [forwardingPort, setForwardingPort] = useState<number | null>(null);
   const [visibleCount, setVisibleCount] = useState(SERVER_PAGE_COUNT);
 
-  if (servers.length === 0) return null;
+  if (servers.length === 0 && simulators.length === 0) return null;
   const externalClickLabel = isMacPlatform(navigator.platform) ? "⌘-click" : "Ctrl-click";
   const threadRef = scopeThreadRef(props.environmentId, props.threadId);
   const hiddenCount = Math.max(0, servers.length - visibleCount);
@@ -189,9 +192,16 @@ function ThreadServersList(props: ThreadServersPanelProps) {
   return (
     <ThreadDetailsSection
       headingId="thread-details-servers-heading"
-      title={gt({ context: "thread details section: running dev servers" })`Servers`}
+      title={gt({
+        context: "thread details section: running dev servers and simulators",
+      })`Services`}
     >
       <ul className="m-0 list-none p-0">
+        <ThreadSimulatorRows
+          environmentId={props.environmentId}
+          threadId={props.threadId}
+          simulators={simulators}
+        />
         {servers.slice(0, visibleCount).map((server, index) => {
           const key = serverKey(server);
           const stoppable = canStop && supportsStop && server.pid !== null;

@@ -4942,7 +4942,9 @@ const layerWsRpc = (
                     ? deviceService.updateTool(input.updateTool)
                     : input.retryHostId
                       ? deviceService.retryHost(input.retryHostId)
-                      : deviceService.list,
+                      : input.background
+                        ? deviceService.refreshInBackground
+                        : deviceService.list,
                 ),
           [WS_METHODS.deviceOpen]: (input) =>
             threadWorkspaceRoot(input.threadId).pipe(

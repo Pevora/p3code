@@ -28,6 +28,7 @@ export function buildRuntimeInstructions(runtime: {
   readonly reasoningEffort?: string | undefined;
   /** False when the session's system prompt already carries the linking instructions. */
   readonly pullRequestLinking?: boolean;
+  readonly projectInstructions?: string | undefined;
   /** Adds the folder list of a multi-folder thread. */
   readonly runtimePolicy?: Pick<ProviderAdapterRuntimePolicy, "cwd" | "workspace"> | undefined;
 }): string {
@@ -48,7 +49,21 @@ export function buildRuntimeInstructions(runtime: {
     runtime.pullRequestLinking === false
       ? runtimeInfo
       : `${runtimeInfo}\n\n${PULL_REQUEST_LINKING_INSTRUCTIONS}`;
-  return [linked + feedback, ...(workspace === "" ? [] : [workspace])].join("\n\n");
+  const project = buildProjectInstructions(runtime.projectInstructions);
+  return [linked + feedback, workspace, project].filter((part) => part !== "").join("\n\n");
+}
+
+/** For a conversation that already holds instructions the user has since removed. */
+export const PROJECT_INSTRUCTIONS_REMOVED =
+  "<project_instructions>\nThe user removed their project instructions. Ignore every earlier project_instructions block.\n</project_instructions>";
+
+/** The user's own instructions for the project. Empty when they set none. */
+export function buildProjectInstructions(instructions: string | undefined): string {
+  const text = instructions?.trim() ?? "";
+  if (text === "") return "";
+  // Prompt display strips this block up to its first closing tag.
+  const body = text.replaceAll(/<(\/?project_instructions)>/gi, "‹$1›");
+  return `<project_instructions>\nThe user set these instructions for this project in T3 Code. Follow them as you would the project's own instruction files, such as AGENTS.md. If this block appears more than once, only the latest applies.\n\n${body}\n</project_instructions>`;
 }
 
 const isUnnamedSetting = (value: string) => /^(auto|default)$/i.test(value);

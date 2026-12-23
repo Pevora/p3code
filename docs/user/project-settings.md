@@ -12,6 +12,16 @@ Use the **"Applying settings for …"** selector at the top of Settings or the h
 - Click the **layers icon** beside a server setting to inspect its inheritance chain, jump to overriding projects, or **Reset all** back to the environment default.
 - **Per-project providers**: With a project selected in **Settings → Providers**, toggling a provider enables or disables it for that project only (in either direction). Running turns finish; no new turns start on a disabled provider.
 
+## Give agents project instructions
+
+Pick a project in **Settings → Projects** and fill in **Agent instructions** to tell every agent how to work there. Use it for personal preferences you don't want to commit, or for repositories whose `AGENTS.md` you can't change.
+
+- Agents get the instructions in addition to files like `AGENTS.md` and `CLAUDE.md`, whichever provider the thread uses.
+- To set instructions for every project, use **Settings → Threads** with no project picked. A project's own instructions replace these; they are not combined.
+- Edits apply from the next message, in open threads too.
+- If you remove instructions, an agent can still remember them in threads that already used them. Start a new thread to drop them completely.
+- The text is stored on the environment, not in the repository. Set it on each environment that has the project, or pick **All environments**.
+
 ## Pin and archive projects
 
 - **Pin**: Pinned projects sort first in project pickers, the command palette, and the sidebar filter (`mod+shift+p` on a highlighted row, or **Settings → Projects**).

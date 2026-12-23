@@ -268,7 +268,11 @@ import {
   T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH,
   t3CodeOrchestrationInstructions,
 } from "@t3tools/provider-core/server/orchestrationInstructions";
-import { buildRuntimeInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
+import {
+  buildProjectInstructions,
+  buildRuntimeInstructions,
+  PROJECT_INSTRUCTIONS_REMOVED,
+} from "@t3tools/provider-core/server/runtimeInstructions";
 import {
   extractStreamedToolField,
   mcpToolPresentation,
@@ -2864,14 +2868,64 @@ const CLAUDE_BROWSER_INSTRUCTIONS = `${T3_CODE_BROWSER_TOOL_INSTRUCTIONS.trim()}
 
 // Native subagents start from their task, not this session's system prompt.
 const subagentInstructions =
-  (additionalContext: string): HookCallback =>
-  () =>
-    Promise.resolve({
-      hookSpecificOutput: {
-        hookEventName: "SubagentStart",
-        additionalContext,
-      },
-    });
+  (toolInstructions: string, projectInstructions: () => string | undefined): HookCallback =>
+  () => {
+    const additionalContext = [toolInstructions, buildProjectInstructions(projectInstructions())]
+      .filter((part) => part !== "")
+      .join("\n\n");
+    return Promise.resolve(
+      additionalContext === ""
+        ? {}
+        : { hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext } },
+    );
+  };
+
+/**
+ * Claude Code keeps a session's first system prompt, even when a new process resumes it, so
+ * edited project instructions reach the session as context on its next prompt instead.
+ */
+function makeClaudeProjectInstructions() {
+  // `initial` is what the session's system prompt holds, or null when this server did not start
+  // it. `told` also counts later prompts, which a compaction or a rewind can drop.
+  const sessions = new Map<string, { readonly initial: string | null; told: string | null }>();
+  let current = "";
+  const forgetPrompts = (sessionId: string) => {
+    const session = sessions.get(sessionId);
+    if (session !== undefined) session.told = session.initial;
+  };
+  const onUserPrompt: HookCallback = (input) => {
+    const session = sessions.get(input.session_id) ?? { initial: null, told: null };
+    sessions.set(input.session_id, session);
+    const known = session.told ?? "";
+    session.told = current;
+    return Promise.resolve(
+      known === current
+        ? {}
+        : {
+            hookSpecificOutput: {
+              hookEventName: "UserPromptSubmit",
+              additionalContext: buildProjectInstructions(current) || PROJECT_INSTRUCTIONS_REMOVED,
+            },
+          },
+    );
+  };
+  const onPreCompact: HookCallback = (input) => {
+    forgetPrompts(input.session_id);
+    return Promise.resolve({});
+  };
+  return {
+    current: () => current,
+    setCurrent: (instructions: string | undefined) => {
+      current = instructions ?? "";
+    },
+    sessionStarted: (sessionId: string) => {
+      sessions.set(sessionId, { initial: current, told: current });
+    },
+    forgetPrompts,
+    onUserPrompt,
+    onPreCompact,
+  };
+}
 
 export function makeClaudeQueryOptions(input: {
   readonly modelSelection: ModelSelection;
@@ -2890,6 +2944,7 @@ export function makeClaudeQueryOptions(input: {
   readonly environment?: NodeJS.ProcessEnv;
   readonly mcpServers?: ClaudeQueryOptions["mcpServers"];
   readonly agentFeedback?: AgentFeedbackMode;
+  readonly projectInstructions?: ReturnType<typeof makeClaudeProjectInstructions>;
   /** The thread's T3 MCP session holds the `preview` capability. */
   readonly browserToolsAvailable?: boolean;
   /** The thread's T3 MCP session holds the `device` capability. */
@@ -3010,6 +3065,11 @@ export function makeClaudeQueryOptions(input: {
       ? { ...input.environment, CLAUDE_CODE_ENABLE_CFC: "1" }
       : input.environment;
   const agentFeedback = input.mcpServers === undefined ? "off" : (input.agentFeedback ?? "off");
+  const subagentToolInstructions = [
+    ...(browserInstructions ? [CLAUDE_BROWSER_INSTRUCTIONS] : []),
+    ...(deviceInstructions ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH] : []),
+  ].join("\n\n");
+  const { projectInstructions } = input;
   const options: ClaudeAgentSdkQueryOptions = {
     model: compiledSelection.apiModelId,
     // T3 names threads; a supplied title skips Claude's redundant naming request.
@@ -3066,6 +3126,7 @@ export function makeClaudeQueryOptions(input: {
         buildRuntimeInstructions({
           harness: "Claude Code",
           agentFeedback,
+          projectInstructions: projectInstructions?.current(),
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
           (input.mcpServers?.[CLAUDE_T3_MCP_SERVER] === undefined
@@ -3082,27 +3143,30 @@ export function makeClaudeQueryOptions(input: {
         ...launchAppendSystemPrompt,
       ].join("\n\n"),
     },
-    ...(deviceInstructions || browserInstructions || input.onStop !== undefined
+    ...(subagentToolInstructions !== "" ||
+    projectInstructions !== undefined ||
+    input.onStop !== undefined
       ? {
           hooks: {
-            ...(deviceInstructions || browserInstructions
-              ? {
+            ...(subagentToolInstructions === "" && projectInstructions === undefined
+              ? {}
+              : {
                   SubagentStart: [
                     {
                       hooks: [
-                        subagentInstructions(
-                          [
-                            ...(browserInstructions ? [CLAUDE_BROWSER_INSTRUCTIONS] : []),
-                            ...(deviceInstructions
-                              ? [T3_CODE_DEVICE_TOOL_INSTRUCTIONS_WITH_TOOL_SEARCH]
-                              : []),
-                          ].join("\n\n"),
+                        subagentInstructions(subagentToolInstructions, () =>
+                          projectInstructions?.current(),
                         ),
                       ],
                     },
                   ],
-                }
-              : {}),
+                }),
+            ...(projectInstructions === undefined
+              ? {}
+              : {
+                  UserPromptSubmit: [{ hooks: [projectInstructions.onUserPrompt] }],
+                  PreCompact: [{ hooks: [projectInstructions.onPreCompact] }],
+                }),
             ...(input.onStop === undefined ? {} : { Stop: [{ hooks: [input.onStop] }] }),
           },
         }
@@ -15772,11 +15836,13 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
             ),
           );
 
+        const projectInstructions = makeClaudeProjectInstructions();
         const openQuery = Effect.fnUntraced(function* (
           turnInput: ProviderAdapter.ProviderAdapterTurnInput,
           nativeThreadId: string,
           queryPolicy: Effect.Success<ReturnType<typeof queryPolicyForTurn>>,
         ) {
+          projectInstructions.setCurrent(turnInput.projectInstructions);
           let mcpSession = yield* mcpSessions.read(turnInput.threadId);
           if (mcpSession?.refreshGatewayTools && !isClaudeProviderContinuationTurn(turnInput)) {
             mcpSession = yield* mcpSession.refreshGatewayTools(turnInput.appThread);
@@ -16080,8 +16146,10 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
               : claudeSdkLaunchArgSettings(launchArgSettings),
             mcpOverrides.sdkSettings,
           );
+          if (resumeSessionAt !== undefined) projectInstructions.forgetPrompts(nativeThreadId);
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
+            projectInstructions,
             modelSelection: turnInput.modelSelection,
             modelCatalog: catalog,
             nativeThreadId,
@@ -16200,6 +16268,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           // A new session's spawn applied this turn's title. A resume keeps the session's stored
           // title, so the last applied one stays authoritative until a turn compares again.
           if (!shouldResume) {
+            projectInstructions.sessionStarted(nativeThreadId);
             appliedSessionTitles.set(nativeThreadId, turnInput.appThread.title);
           }
           for (const server of querySession.unavailableMcpServers ?? []) {

@@ -47,6 +47,7 @@ import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
+import { buildProjectInstructions } from "@t3tools/provider-core/server/runtimeInstructions";
 import {
   canSuggestPrompt,
   makeLatestPromptSampler,
@@ -100,6 +101,7 @@ import {
   PI_T3_COMPACTION_POINT_COMMAND,
   PI_T3_COMPACTION_POINT_STATUS,
   PI_T3_PREPARED_COMPACTION_COMMAND,
+  PI_T3_PROJECT_INSTRUCTIONS_COMMAND,
   PI_T3_SERVICE_TIER_COMMAND,
 } from "./mcpExtensionSource.ts";
 import { PI_STANDARD_SERVICE_TIER } from "./modelCapabilities.ts";
@@ -694,6 +696,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
       // Pi reloads extensions (resetting the tier) on paths the adapter cannot see, so a chosen tier
       // is resent every turn; Standard sends a clear only when an earlier tier may still be set.
       let serviceTierMayBeSet = false;
+      let projectInstructionsMayBeSet = false;
       let appliedSessionName: string | null = null;
       const outOfTurnExtensionErrors: Array<PiRpcRecord> = [];
       let lastKnownLeaf: string | null = null;
@@ -4149,6 +4152,26 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
         }
       });
 
+      // Each turn, because a reloaded extension forgets them.
+      const applyProjectInstructions = Effect.fnUntraced(function* (text: string | undefined) {
+        const instructions = buildProjectInstructions(text);
+        if (instructions === "" && !projectInstructionsMayBeSet) return;
+        projectInstructionsMayBeSet = true;
+        const encoded = Buffer.from(instructions, "utf8").toString("base64");
+        const result = yield* request({
+          type: "prompt",
+          message: `/${PI_T3_PROJECT_INSTRUCTIONS_COMMAND} ${encoded}`.trimEnd(),
+        });
+        // Pi before 0.99 acknowledges a handled extension command without a disposition.
+        const disposition = recordString(result, "disposition");
+        if (disposition !== undefined && disposition !== "handled") {
+          return yield* protocolError(
+            "P3 Code's Pi extension did not apply the project instructions",
+          );
+        }
+        projectInstructionsMayBeSet = instructions !== "";
+      });
+
       // Before every turn; cleanup runs on wakes too. Best effort: without it Pi compacts as before.
       const syncBackgroundCompaction = Effect.fnUntraced(function* (continuation: boolean) {
         if (yield* backgroundCompactionEnabled) {
@@ -4316,7 +4339,10 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             const continuation =
               turnInput.message.createdBy === "agent" &&
               turnInput.message.creationSource === "provider";
-            if (!continuation) yield* applySelection(turnInput.modelSelection);
+            if (!continuation) {
+              yield* applySelection(turnInput.modelSelection);
+              yield* applyProjectInstructions(turnInput.projectInstructions);
+            }
             yield* syncBackgroundCompaction(continuation);
             if (turnInput.appThread.title !== appliedSessionName) {
               yield* request({

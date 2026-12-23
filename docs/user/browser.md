@@ -4,7 +4,7 @@ T3 Code includes a built-in preview browser beside your conversation so you and 
 
 ## Open and navigate
 
-- Open the right panel in a thread and choose **Browser** (or click a running dev server in the thread's **Servers** list).
+- Open the right panel in a thread and choose **Browser** (or click a running dev server in the thread's **Services** list).
 - **Local vs. remote**: Tabs for your local environment run natively. On remote environments, tabs can stream from the host's headless Chromium (~120 MB one-time download; see [Browser host setup](./remote-access.md#browser-host-setup)). On desktop, tabs you open for a remote environment can also load locally over the [preview tunnel](./remote-access.md#browser-on-a-remote-environment).
 - **Find on page**: Press `mod+f` inside a desktop browser tab (or use its **⋮** menu if the page intercepts `mod+f`).
 - **Default browser (macOS)**: You can set the desktop app as your [default web browser](./default-browser.md).

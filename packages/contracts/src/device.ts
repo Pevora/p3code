@@ -332,6 +332,8 @@ export type DeviceServiceState = typeof DeviceServiceState.Type;
 export const DeviceListInput = Schema.Struct({
   updateTool: Schema.optional(Schema.Literals(["hub", "agent"])),
   inspectOnly: Schema.optional(Schema.Boolean),
+  /** Refresh only what is already set up: never installs helpers or connects to a remote host. */
+  background: Schema.optional(Schema.Boolean),
   retryHostId: Schema.optional(DeviceHostId),
 });
 export type DeviceListInput = typeof DeviceListInput.Type;
