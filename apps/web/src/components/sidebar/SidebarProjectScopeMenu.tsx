@@ -6,7 +6,14 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { part, plural, T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  ListFilterIcon,
+  MapIcon,
+  SettingsIcon,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -79,6 +86,8 @@ export interface SidebarProjectScopeMenuProps {
   readonly onSetProjectScopeKeys: (keys: readonly string[]) => void;
   readonly onToggleProjectScopeKey: (key: string) => void;
   readonly onOpenProjectSettings: (projectGroup: SidebarProjectSnapshot) => void;
+  readonly hasMap: (projectGroup: SidebarProjectSnapshot) => boolean;
+  readonly onOpenMap: (projectGroup: SidebarProjectSnapshot) => void;
   readonly onOpenAddProject: () => void;
 }
 
@@ -100,6 +109,8 @@ export function SidebarProjectScopeMenu({
   onSetProjectScopeKeys,
   onToggleProjectScopeKey,
   onOpenProjectSettings,
+  hasMap,
+  onOpenMap,
   onOpenAddProject,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
@@ -190,7 +201,8 @@ export function SidebarProjectScopeMenu({
     ? shortcutLabelForCommand(keybindings, "thread.pin")
     : null;
 
-  const handleProjectSettings = (
+  const leaveMenuFor = (
+    open: (projectGroup: SidebarProjectSnapshot) => void,
     event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>,
     projectGroup: SidebarProjectSnapshot,
   ) => {
@@ -198,9 +210,13 @@ export function SidebarProjectScopeMenu({
     event.stopPropagation();
     suppressNextScopeChangeRef.current = true;
     combobox.clearHighlight();
-    dispatchMenu({ type: "project-settings-opened" });
-    onOpenProjectSettings(projectGroup);
+    dispatchMenu({ type: "open-changed", open: false });
+    open(projectGroup);
   };
+  const handleProjectSettings = (
+    event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLInputElement>,
+    projectGroup: SidebarProjectSnapshot,
+  ) => leaveMenuFor(onOpenProjectSettings, event, projectGroup);
 
   const commitKeySelection = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
@@ -222,6 +238,7 @@ export function SidebarProjectScopeMenu({
     environmentMachineById,
     pinShortcutLabel,
     scopeGroups,
+    hasMap,
   };
 
   return (
@@ -455,20 +472,35 @@ export function SidebarProjectScopeMenu({
                         />
                       ) : null
                     }
-                    settings={
-                      <Button
-                        size="icon-xs"
-                        variant="ghost-muted"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        title={gt`Project settings for ${{ project: project.displayName }}`}
-                        onPointerDown={(event) => event.stopPropagation()}
-                        onClick={(event) => {
-                          handleProjectSettings(event, project);
-                        }}
-                      >
-                        <SettingsIcon className="size-3.5" />
-                      </Button>
+                    actions={
+                      <>
+                        {hasMap(project) ? (
+                          <Button
+                            size="icon-xs"
+                            variant="ghost-muted"
+                            tabIndex={-1}
+                            aria-hidden="true"
+                            title={gt`Map of ${{ project: project.displayName }}`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => leaveMenuFor(onOpenMap, event, project)}
+                          >
+                            <MapIcon className="size-3.5" />
+                          </Button>
+                        ) : null}
+                        <Button
+                          size="icon-xs"
+                          variant="ghost-muted"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                          title={gt`Project settings for ${{ project: project.displayName }}`}
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => {
+                            handleProjectSettings(event, project);
+                          }}
+                        >
+                          <SettingsIcon className="size-3.5" />
+                        </Button>
+                      </>
                     }
                   />
                 ) : (

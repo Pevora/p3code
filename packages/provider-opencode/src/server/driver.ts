@@ -244,6 +244,16 @@ function selectOpenCodeRuntimeTextGeneration(
         v1: v1.generateReviewGuide(input),
         v2: v2.generateReviewGuide(input),
       }),
+    generateCodebaseMap: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generateCodebaseMap(input),
+        v2: v2.generateCodebaseMap(input),
+      }),
+    generateMessageTarget: (input) =>
+      byOpenCodeRuntime(resolve, {
+        v1: v1.generateMessageTarget(input),
+        v2: v2.generateMessageTarget(input),
+      }),
     generateTranscriptionPostProcessing: (input) =>
       byOpenCodeRuntime(resolve, {
         v1: v1.generateTranscriptionPostProcessing(input),

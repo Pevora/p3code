@@ -105,6 +105,8 @@ import { resolveShortcutCommand, shortcutLabelForCommand } from "~/keybindings";
 import { isRightPanelShortcutBlockedByContextMenu } from "~/shortcuts/rightPanelShortcuts";
 import { isTerminalFocused } from "~/lib/terminalFocus";
 import { workspaceAreaProps } from "~/lib/workspaceFocus";
+import { cn } from "~/lib/utils";
+import { FLOATING_PANEL_CLASS } from "~/floatingPanels";
 import { usePanelAnimationSettings, usePanelPresence } from "~/panelAnimations";
 import {
   ISSUES_PANEL_REF,
@@ -772,8 +774,13 @@ export function IssuesPage() {
       {...workspaceAreaProps("issues", 1)}
       className="h-dvh min-h-0 overflow-hidden overscroll-y-none"
     >
-      <div className="relative flex min-h-0 flex-1">
-        <div className="@container/issue-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background">
+      <div className="relative flex min-h-0 flex-1" data-floating-panels>
+        <div
+          className={cn(
+            "@container/issue-list flex min-h-0 min-w-0 flex-1 flex-col overflow-x-hidden bg-background",
+            FLOATING_PANEL_CLASS,
+          )}
+        >
           <WorkspacePageHeader
             electron={isElectron}
             reserveNativeControls={!rightPanelState.isOpen}

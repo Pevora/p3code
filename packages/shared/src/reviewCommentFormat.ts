@@ -6,6 +6,7 @@ import {
   type ReviewCommentContextRecord,
 } from "@t3tools/contracts";
 
+import { isMapSectionId } from "./codebaseMap.ts";
 import { sanitizeComposerContextLabel } from "./composerContextReferences.ts";
 import {
   DIFF_EXCERPT_TRUNCATION_MARKER,
@@ -342,7 +343,7 @@ export function isUserAuthoredReviewComment(comment: {
   readonly diff: string;
   readonly pullRequest?: unknown;
 }): boolean {
-  if (comment.pullRequest !== undefined) return false;
+  if (comment.pullRequest !== undefined || isMapSectionId(comment.sectionId)) return false;
   if (!comment.sectionId.startsWith("pull-request:")) return true;
   const rawId = comment.id ?? comment.contextId ?? "";
   const normalizedId = rawId.startsWith("review-comment_")

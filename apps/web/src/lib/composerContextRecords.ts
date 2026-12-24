@@ -33,6 +33,7 @@ import type {
   ThreadId,
 } from "@t3tools/contracts";
 import { mSource, msg, plural as gtPlural, part, select } from "gt-react";
+import { isMapSectionId } from "@t3tools/shared/codebaseMap";
 import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
 import { graphemeCutIndex, trimCutPrefix } from "@t3tools/shared/String";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
@@ -120,6 +121,7 @@ export function reviewCommentContextLabel(
   comment: ReviewCommentPresentation,
   resolve?: MessageResolver,
 ): string {
+  if (isMapSectionId(comment.sectionId)) return comment.filePath;
   const pullRequestNumber = pullRequestContextNumber(comment);
   if (isPullRequestSummaryContext(comment) && pullRequestNumber !== null) {
     return `#${pullRequestNumber}`;
@@ -133,10 +135,14 @@ export function reviewCommentContextLabel(
   return `${prefix}${basename(comment.filePath)} ${rangeLabel}`;
 }
 
+/** Stored in the record, so it stays English. */
+export const MAP_SECTION_TITLE = "Codebase map";
+
 const REVIEW_SECTION_TITLES: ReadonlyMap<string, string> = new Map([
   ["File comment", msg("File comment")],
   ["File excerpt", msg("File excerpt")],
   ["Review guide", msg("Review guide")],
+  [MAP_SECTION_TITLE, msg("From the map")],
 ]);
 
 /** A stored review comment `sectionTitle` for display; the record itself stays English. */

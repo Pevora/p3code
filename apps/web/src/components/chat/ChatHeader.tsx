@@ -31,6 +31,7 @@ import { flushSync } from "react-dom";
 import { isTrailingDoubleClick } from "../Sidebar.logic";
 import { Badge } from "../ui/badge";
 import { MiddleTruncate } from "../ui/middle-truncate";
+import { Toggle, ToggleGroup } from "../ui/toggle-group";
 import { toastManager } from "../ui/toast";
 import { useThreadActionMenu } from "~/hooks/useThreadActionMenu";
 import { readLocalApi } from "~/localApi";
@@ -69,6 +70,9 @@ interface ChatHeaderProps {
   onNewThreadInProject?: (() => void) | undefined;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  /** Null where there is no map to switch to. */
+  view: "chat" | "map" | null;
+  onViewChange: (view: "chat" | "map") => void;
 }
 
 function resolveRenameCommit(input: {
@@ -94,6 +98,8 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
+  view,
+  onViewChange,
 }: ChatHeaderProps) {
   const gt = useGT();
   const m = useMessages();
@@ -114,6 +120,7 @@ export const ChatHeader = memo(function ChatHeader({
     AuthOrchestrationOperateScope,
   );
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const mapShortcut = shortcutLabelForCommand(keybindings, "map.toggle");
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -419,6 +426,12 @@ export const ChatHeader = memo(function ChatHeader({
                 className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/thread-title:opacity-100 group-focus-visible/thread-title:opacity-100"
               />
             </SharedTooltipTrigger>
+          ) : view === "map" ? (
+            <h2 className="min-w-0 flex-1">
+              <WorkspaceBreadcrumbText>
+                <T context="title of the page that shows a map of a project's code">Map</T>
+              </WorkspaceBreadcrumbText>
+            </h2>
           ) : (
             <SharedTooltipTrigger
               render={
@@ -452,6 +465,30 @@ export const ChatHeader = memo(function ChatHeader({
           ) : null}
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
+      {view === null ? null : (
+        <ToggleGroup
+          aria-label={gt`Show`}
+          className="shrink-0"
+          value={[view]}
+          onValueChange={([value]) => {
+            if (value === "chat" || value === "map") onViewChange(value);
+          }}
+        >
+          <Toggle value="chat">
+            <T context="switches a thread to its messages">Chat</T>
+          </Toggle>
+          <SharedTooltipTrigger
+            render={<Toggle value="map" />}
+            label={
+              mapShortcut === null
+                ? gt`See and change the whole codebase`
+                : gt`See and change the whole codebase (${{ shortcut: mapShortcut }})`
+            }
+          >
+            <T context="switches a thread to a map of its code">Map</T>
+          </SharedTooltipTrigger>
+        </ToggleGroup>
+      )}
     </div>
   );
 });

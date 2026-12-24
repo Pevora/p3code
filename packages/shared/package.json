@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./directoryEntries": "./src/directoryEntries.ts",
+    "./codebaseMap": "./src/codebaseMap.ts",
     "./read-aloud": "./src/readAloud.ts",
     "./messageTimestamp": {
       "types": "./src/messageTimestamp.ts",

@@ -1105,6 +1105,13 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("generated thread titles source control content default provider")],
   },
   {
+    id: "codebase-map-model",
+    title: msg("Codebase map model"),
+    to: "/settings/threads",
+    scope: "project-defaults",
+    searchTerms: [msg("map systems parts draw reasoning effort provider")],
+  },
+  {
     id: "prompt-suggestions",
     title: msg("Suggest next prompt"),
     to: "/settings/threads",

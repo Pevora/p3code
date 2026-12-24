@@ -56,6 +56,7 @@ import { PanelTabCloseButton } from "~/components/ui/panel-tab-close-button";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { readTextFromClipboard, writeTextToClipboard } from "~/hooks/useCopyToClipboard";
 import { cn } from "~/lib/utils";
+import { FLOATING_PANEL_CLASS } from "~/floatingPanels";
 import { type TerminalContextSelection } from "~/lib/terminalContext";
 import {
   GhosttyTerminalSurface,
@@ -122,6 +123,8 @@ import { isPressMove } from "~/lib/pressPointer";
 
 const MIN_DRAWER_HEIGHT = 180;
 const MAX_DRAWER_HEIGHT_RATIO = 0.75;
+/** The gap above a floating drawer. A docked one reserves it too; it only matters at full height. */
+const DRAWER_GAP = 8;
 
 interface DrawerLayout {
   viewportHeight: number;
@@ -140,7 +143,10 @@ function resolveTerminalDrawerMaxHeight(input: DrawerLayout): number {
   // height; without this cap a tall drawer pushes it into the header.
   return Math.min(
     windowCap,
-    Math.max(0, input.chatColumnHeight - (input.headerHeight ?? 0) - (input.composerHeight ?? 0)),
+    Math.max(
+      0,
+      input.chatColumnHeight - DRAWER_GAP - (input.headerHeight ?? 0) - (input.composerHeight ?? 0),
+    ),
   );
 }
 
@@ -2107,7 +2113,12 @@ export default function ThreadTerminalDrawer({
 
   const drawerClassName = cn(
     "relative flex min-w-0 flex-col overflow-hidden bg-background",
-    isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-foreground/17",
+    isPanel
+      ? "h-full flex-1"
+      : [
+          "z-45 shrink-0 border-t border-foreground/17 floating-panels:mt-2 floating-panels:border-t-0",
+          FLOATING_PANEL_CLASS,
+        ],
   );
 
   if (normalizedTerminalIds.length === 0) {

@@ -248,6 +248,19 @@ import {
   IssueUpdateInput,
   ThreadIssueKey,
 } from "./issue.ts";
+import {
+  CodebaseMapAddThreadInput,
+  CodebaseMapError,
+  CodebaseMapFiles,
+  CodebaseMapOutlineInput,
+  CodebaseMapOutlineResult,
+  CodebaseMapReadInput,
+  CodebaseMapRouteMessageInput,
+  CodebaseMapRouteMessageResult,
+  CodebaseMapThreadsInput,
+  CodebaseMapThreadsResult,
+  CodebaseMapWriteOutlineInput,
+} from "./codebaseMap.ts";
 import { PullRequestReviewGuideResult } from "./pullRequestReviewGuide.ts";
 import {
   PullRequestActionInput,
@@ -529,6 +542,12 @@ import { VcsError } from "./vcs.ts";
 import { Project, ProjectMutation, ProjectMutationError } from "./project.ts";
 
 export const WS_METHODS = {
+  codebaseMapRead: "codebaseMap.read",
+  codebaseMapSubscribeOutline: "codebaseMap.subscribeOutline",
+  codebaseMapWriteOutline: "codebaseMap.writeOutline",
+  codebaseMapThreads: "codebaseMap.threads",
+  codebaseMapAddThread: "codebaseMap.addThread",
+  codebaseMapRouteMessage: "codebaseMap.routeMessage",
   projectsListEntries: "projects.listEntries",
   projectsListIgnoredFiles: "projects.listIgnoredFiles",
   projectsReadFile: "projects.readFile",
@@ -1792,6 +1811,44 @@ const WsProjectsSearchEntriesRpc = Rpc.make(WS_METHODS.projectsSearchEntries, {
   error: Schema.Union([ProjectSearchEntriesError, EnvironmentAuthorizationError]),
 });
 
+const CodebaseMapRpcError = Schema.Union([CodebaseMapError, EnvironmentAuthorizationError]);
+
+const WsCodebaseMapReadRpc = Rpc.make(WS_METHODS.codebaseMapRead, {
+  payload: CodebaseMapReadInput,
+  success: CodebaseMapFiles,
+  error: CodebaseMapRpcError,
+});
+
+const WsCodebaseMapSubscribeOutlineRpc = Rpc.make(WS_METHODS.codebaseMapSubscribeOutline, {
+  payload: CodebaseMapOutlineInput,
+  success: CodebaseMapOutlineResult,
+  error: CodebaseMapRpcError,
+  stream: true,
+});
+
+const WsCodebaseMapWriteOutlineRpc = Rpc.make(WS_METHODS.codebaseMapWriteOutline, {
+  payload: CodebaseMapWriteOutlineInput,
+  success: CodebaseMapOutlineResult,
+  error: CodebaseMapRpcError,
+});
+
+const WsCodebaseMapThreadsRpc = Rpc.make(WS_METHODS.codebaseMapThreads, {
+  payload: CodebaseMapThreadsInput,
+  success: CodebaseMapThreadsResult,
+  error: CodebaseMapRpcError,
+});
+
+const WsCodebaseMapAddThreadRpc = Rpc.make(WS_METHODS.codebaseMapAddThread, {
+  payload: CodebaseMapAddThreadInput,
+  error: CodebaseMapRpcError,
+});
+
+const WsCodebaseMapRouteMessageRpc = Rpc.make(WS_METHODS.codebaseMapRouteMessage, {
+  payload: CodebaseMapRouteMessageInput,
+  success: CodebaseMapRouteMessageResult,
+  error: CodebaseMapRpcError,
+});
+
 const WsProjectsSearchContentsRpc = Rpc.make(WS_METHODS.projectsSearchContents, {
   payload: ProjectSearchContentsInput,
   success: ProjectSearchContentsResult,
@@ -2872,6 +2929,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsPullRequestsArtifactsRpc,
   WsPullRequestsReviewGuideRpc,
   WsPullRequestsGenerateReviewGuideRpc,
+  WsCodebaseMapReadRpc,
+  WsCodebaseMapSubscribeOutlineRpc,
+  WsCodebaseMapWriteOutlineRpc,
+  WsCodebaseMapThreadsRpc,
+  WsCodebaseMapAddThreadRpc,
+  WsCodebaseMapRouteMessageRpc,
   WsPullRequestsThreadCommentsRpc,
   WsPullRequestsDiffFileContentsRpc,
   WsPullRequestsFilesViewedRpc,

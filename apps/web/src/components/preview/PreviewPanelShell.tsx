@@ -15,6 +15,7 @@ import {
 import { RESIZABLE_WIDTH_PROPERTY } from "~/hooks/useResizableWidth";
 import { canReturnFocusTo, workspaceAreaProps } from "../../lib/workspaceFocus";
 import { cn } from "~/lib/utils";
+import { FLOATING_PANEL_CLASS } from "~/floatingPanels";
 
 import { RightPanelResizeHandle } from "./RightPanelResizeHandle";
 
@@ -193,11 +194,17 @@ function PreviewPanelShellFrame(
           ? maximized
             ? // Maximizing meets the sidebar border or window edge; omit the duplicate border.
               "flex-1"
-            : "shrink-0 border-l border-border"
+            : [
+                "shrink-0 border-l border-border floating-panels:border-l-0",
+                open && "floating-panels:ml-2",
+              ]
           : "w-full",
+        isInline && FLOATING_PANEL_CLASS,
         collapsible &&
-          "[[data-panel-animations=true]_&]:transition-[width] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
-        collapsible && open && "[[data-panel-animations=true]_&]:starting:w-0!",
+          "[[data-panel-animations=true]_&]:transition-[width,margin] [[data-panel-animations=true]_&]:duration-(--panel-animation-duration) [[data-panel-animations=true]_&]:ease-out",
+        collapsible &&
+          open &&
+          "[[data-panel-animations=true]_&]:starting:w-0! [[data-panel-animations=true]_&]:starting:ml-0!",
         collapsible && !open && "pointer-events-none",
       )}
       style={
@@ -216,7 +223,9 @@ function PreviewPanelShellFrame(
       data-preview-panel-mode={props.mode}
       data-preview-panel-maximized={maximized ? "true" : "false"}
     >
-      {isInline && !maximized ? <RightPanelResizeHandle handlers={handlers} /> : null}
+      {isInline && !maximized ? (
+        <RightPanelResizeHandle handlers={handlers} className="floating-panels:inset-y-3" />
+      ) : null}
       {/* Content stays pinned to the right edge, so closing uncovers the chat
           instead of sliding the tab bar under the title bar controls. The width
           is passed through explicitly because the property does not inherit. */}

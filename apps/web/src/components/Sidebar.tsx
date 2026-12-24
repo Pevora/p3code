@@ -126,6 +126,7 @@ import {
 import {
   buildSidebarProjectPickerEntries,
   projectGroupsSpanEnvironments,
+  resolveMapProject,
   resolveSidebarProjectScope,
   filterSidebarProjectScopeKeysByEnvironment,
   resolveSidebarProjectScopeKey,
@@ -143,6 +144,7 @@ import {
   useThreadActions,
 } from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useCodebaseMapNavigation } from "../hooks/useCodebaseMap";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
@@ -164,6 +166,7 @@ import {
   useAllEnvironmentProjectSnapshotsReady,
   useDelegatedUnderParent,
   useProjects,
+  useCodebaseMapEnvironmentIds,
   useServerConfigEnvironmentIds,
   useQuietThreadShells,
   readEnvironmentThreadGroupsEnabled,
@@ -1114,6 +1117,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const newThreadContext = useHandleNewThread();
   // Row callbacks capture only the handler; the rest of the context changes with the route.
   const { handleNewThread } = newThreadContext;
+  const mapEnvironmentIds = useCodebaseMapEnvironmentIds();
+  const { openMap } = useCodebaseMapNavigation();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const clearSelection = useThreadSelectionStore((s) => s.clearSelection);
   const toggleThreadSelection = useThreadSelectionStore((s) => s.toggleThread);
@@ -1408,6 +1413,22 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     const target = entry?.targetProject ?? group;
     void handleNewThread(readNewThreadProjectRef(scopeProjectRef(target.environmentId, target.id)));
   });
+  const mapProjectOf = (group: SidebarProjectSnapshot) =>
+    resolveMapProject(
+      group,
+      mapEnvironmentIds,
+      resolveThreadActionProjectRef({
+        ...newThreadContext,
+        activeThread: newThreadContext.activeThread ?? undefined,
+      }),
+    );
+  const hasProjectMap = (group: SidebarProjectSnapshot) => mapProjectOf(group) !== null;
+  const openProjectMap = useStableCallback((group: SidebarProjectSnapshot) => {
+    const project = mapProjectOf(group);
+    if (!project) return;
+    if (isMobile) setOpenMobile(false);
+    void openMap(scopeProjectRef(project.environmentId, project.id));
+  });
   const handleProjectFolderContextMenu = useStableCallback(
     (
       group: SidebarProjectSnapshot,
@@ -1421,6 +1442,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           api.contextMenu.show(
             [
               { id: "new-thread", label: gt`New thread` },
+              ...(hasProjectMap(group) ? [{ id: "map", label: gt`Open map` }] : []),
               { id: "copy-path", label: gt`Copy path` },
               ...(canPinProject(group)
                 ? [
@@ -1439,6 +1461,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         switch (clicked.value) {
           case "new-thread":
             startThreadInProjectFolder(group);
+            return;
+          case "map":
+            openProjectMap(group);
             return;
           case "copy-path":
             copyPathToClipboard(group.workspaceRoot, { path: group.workspaceRoot });
@@ -3729,6 +3754,27 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     openCommandPalette({ open: "new-thread-in" });
   };
 
+  const mapGroups = scopeGroups.filter(hasProjectMap);
+  const handleOpenMapClick = (event: ReactMouseEvent) => {
+    const scopedGroups = scopedProjectGroups.filter(hasProjectMap);
+    const current = viewed
+      ? mapGroups.find((group) =>
+          group.memberProjectRefs.some(
+            (ref) =>
+              ref.environmentId === viewed.environmentId && ref.projectId === viewed.projectId,
+          ),
+        )
+      : undefined;
+    const [only, ...others] = scopedGroups.length > 0 ? scopedGroups : mapGroups;
+    const target = event.shiftKey ? current : others.length === 0 ? only : undefined;
+    if (target) {
+      openProjectMap(target);
+      return;
+    }
+    if (isMobile) setOpenMobile(false);
+    openCommandPalette({ open: "map-of" });
+  };
+
   const newThreadShortcutLabel =
     shortcutLabelForCommand(keybindings, "chat.new") ??
     (canReuseCurrentProject ? shortcutLabelForCommand(keybindings, "chat.newLocal") : undefined);
@@ -3780,9 +3826,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onSetProjectScopeKeys={setProjectScopeKeys}
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
+                  hasMap={hasProjectMap}
+                  onOpenMap={openProjectMap}
                   onOpenAddProject={openAddProjectCommandPalette}
                 />
               }
+              onOpenMap={mapGroups.length > 0 ? handleOpenMapClick : undefined}
+              mapShortcutLabel={shortcutLabelForCommand(keybindings, "map.toggle")}
               onNewThread={handleNewThreadClick}
               newThreadDisabled={projects.length === 0}
               newThreadShortcutLabel={newThreadShortcutLabel}
@@ -4318,6 +4368,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               onDropProject={dropProject}
                               onToggle={toggleProjectFolder}
                               onNewThread={startThreadInProjectFolder}
+                              hasMap={hasProjectMap(folder.group)}
+                              onOpenMap={openProjectMap}
                               onContextMenu={handleProjectFolderContextMenu}
                             />,
                           );

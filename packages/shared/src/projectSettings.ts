@@ -162,6 +162,7 @@ function resolveProjectOverrides(
       (key === "textGenerationModelSelection" ||
         key === "sourceControlWriterModelSelection" ||
         key === "reviewGuideModelSelection" ||
+        key === "codebaseMapModelSelection" ||
         key === "defaultModelSelection") &&
       value !== undefined &&
       value !== null &&

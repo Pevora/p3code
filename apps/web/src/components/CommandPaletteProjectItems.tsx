@@ -98,13 +98,16 @@ export function buildProjectSearchItems(
   });
 }
 
-/** Projects as targets of the "New thread in..." submenu. */
-export function buildNewThreadInProjectItems(
-  input: ProjectItemsInput & { readonly currentProjectKey: string | null },
+/** Projects as targets of the "New thread in..." and "Open map of..." submenus. */
+export function buildProjectTargetItems(
+  input: ProjectItemsInput & {
+    readonly valuePrefix: "new-thread-in" | "map-of";
+    readonly currentProjectKey: string | null;
+  },
 ) {
   return buildProjectActionItems({
     projects: input.projects,
-    valuePrefix: "new-thread-in",
+    valuePrefix: input.valuePrefix,
     searchTerms: (project) => {
       const group = input.projectGroupByTargetKey.get(`${project.environmentId}:${project.id}`);
       const location = input.locationByEnvironmentId.get(project.environmentId);

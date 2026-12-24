@@ -35,6 +35,7 @@ import {
   type PreviewAnnotationPayload,
   type ResponseContextRecord,
   type ScopedThreadRef,
+  type CodebaseMapThreadPlace,
   type ThreadContextRecord,
   type ThreadId,
   ProviderInteractionMode,
@@ -51,6 +52,7 @@ import {
   type CodexFeedbackSubmission,
 } from "@t3tools/client-runtime/state/threads";
 import {
+  scopedProjectKey,
   scopedThreadKey,
   scopeProjectRef,
   scopeThreadRef,
@@ -172,6 +174,8 @@ import type {
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
 import type { Dispatch } from "react";
+import { setMapPlanPhase } from "../../codebaseMapPlanStore";
+import { useCodebaseMapStore } from "../../codebaseMapStore";
 import type { ComposerThreadTarget } from "../../composerDraftStore";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import type { SessionPhase } from "../../types";
@@ -180,6 +184,7 @@ import { draftSendGroup } from "../../lib/draftThreadGroup";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { useLogicalProjectEnvironments } from "../../hooks/useLogicalProjectEnvironments";
 import type { useDraftEnvironmentRouting } from "./useDraftEnvironmentRouting";
+import { mapPlacesOf, useMapThreadSend } from "./useMapThreadSend";
 import type { useLocalDispatchState } from "./useLocalDispatchState";
 import type { usePendingThreadRequests } from "./usePendingThreadRequests";
 import type { useQueuedRunEdit } from "./useQueuedRunEdit";
@@ -451,6 +456,11 @@ export function useComposerSend(input: ComposerSendInput) {
     resetLocalDispatch,
     setThreadError,
   });
+  const { addMapThread, findMapThread, sendToMapThread } = useMapThreadSend({
+    environmentId,
+    composerDraftTarget,
+    runtimeMode,
+  });
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
   const composerSendGenerationRef = useRef(0);
   const environmentUnavailableSendToastSlotRef = useRef(0);
@@ -487,6 +497,8 @@ export function useComposerSend(input: ComposerSendInput) {
       readonly prompt: string;
       readonly sendContext: ReturnType<NonNullable<ComposerHandleRef["current"]>["getSendContext"]>;
     },
+    /** What a sketch on the map changes. Building it always takes a thread of its own. */
+    mapBuildPlaces?: ReadonlyArray<CodebaseMapThreadPlace>,
   ) => {
     e?.preventDefault();
     // What the user pressed send on; uploads below can take a while, and a redirect must not
@@ -1085,6 +1097,75 @@ export function useComposerSend(input: ComposerSendInput) {
       environmentContexts: composerEnvironmentContextsSnapshot,
       messageText: messageTextForSend,
     } = sendSnapshot;
+    const openMap =
+      draftId === null ? undefined : useCodebaseMapStore.getState().mapByDraftId[draftId];
+    // A thread started from the map leaves the map on screen, on a fresh draft.
+    if (openMap !== undefined) submissionIntent = "background";
+    const mapPlaces =
+      openMap === undefined
+        ? null
+        : (mapBuildPlaces ?? mapPlacesOf(composerReviewCommentsSnapshot));
+    if (mapPlaces !== null && mapBuildPlaces === undefined && multipleModelSelections === null) {
+      const draftBeforeRouting = useComposerDraftStore
+        .getState()
+        .getComposerDraft(composerDraftTarget);
+      const draftChanged = () =>
+        composerDraftContentChanged(
+          draftBeforeRouting,
+          useComposerDraftStore.getState().getComposerDraft(composerDraftTarget),
+        );
+      sendInFlightRef.current = true;
+      // A background dispatch shows as sending without taking the map off the screen.
+      beginLocalDispatch({ submissionIntent: "background" });
+      const outcome = await (async () => {
+        const threadId = await findMapThread(activeProject.id, messageTextForSend, mapPlaces);
+        if (draftChanged()) return "changed";
+        if (threadId === null) return "new-thread";
+        const { fileBlockReason, supportsAttachmentUploads } = liveAttachmentCapabilities(
+          environmentId,
+          composerFilesSnapshot,
+          m,
+        );
+        if (fileBlockReason !== null) {
+          setThreadError(threadIdForSend, fileBlockReason);
+          return "not-sent";
+        }
+        if (supportsAttachmentUploads) startDraftAttachmentUploads(composerAttachmentsSnapshot);
+        const sent = await sendToMapThread({
+          threadId,
+          projectId: activeProject.id,
+          places: mapPlaces,
+          text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+          snapshot: sendSnapshot,
+          usesAttachmentUploads: supportsAttachmentUploads,
+          buildContext: (attachmentIds) =>
+            buildMessageContext({
+              ...sendSnapshot,
+              attachments: composerAttachmentsSnapshot.map((attachment, index) => ({
+                attachment,
+                attachmentId: attachmentIds[index] ?? attachment.id,
+              })),
+            }),
+          draftChanged,
+          writeToEditor,
+        });
+        return sent ? "sent" : "not-sent";
+      })().finally(() => {
+        sendInFlightRef.current = false;
+        if (isCurrentRouteThread()) resetLocalDispatch();
+      });
+      if (outcome === "changed") {
+        setThreadError(
+          threadIdForSend,
+          m(msg("Draft changed while preparing this message. Review it and send again.")),
+        );
+      }
+      if (outcome === "sent") {
+        setThreadError(threadIdForSend, null);
+        void recordPromptSent(environmentId);
+      }
+      if (outcome !== "new-thread") return;
+    }
     let projectIsGitRepo = knownIsGitRepo;
     if (
       knownIsGitRepo === undefined &&
@@ -1540,6 +1621,9 @@ export function useComposerSend(input: ComposerSendInput) {
         buildOutgoingMessageContext,
         isCurrentSend: () => composerSendGenerationRef.current === sendGeneration,
         draftChangedDuringPreparation,
+        onThreadStarted: (threadId) => {
+          if (mapPlaces !== null) void addMapThread(activeProject.id, threadId, mapPlaces);
+        },
       });
       return;
     }
@@ -1721,6 +1805,8 @@ export function useComposerSend(input: ComposerSendInput) {
         baseBranchForWorktree === undefined && !sendQueuesBehindSetup && isCurrentRouteThread()
           ? beginWorktreeSetup({ environmentId, threadId: threadIdForSend }, true)
           : undefined;
+      // Before the launch, which can take a while, so that a follow-up sent meanwhile finds it.
+      if (mapPlaces !== null) void addMapThread(activeProject.id, threadIdForSend, mapPlaces);
       const launch = startThreadTurn({
         environmentId,
         input: {
@@ -1749,17 +1835,18 @@ export function useComposerSend(input: ComposerSendInput) {
         },
       });
       const startPromise = finishProjectCheck ? launch.finally(finishProjectCheck) : launch;
-      if (backgroundThreadRef) {
+      // Sending from the map can take a while. Whoever left it meanwhile is not brought back.
+      if (backgroundThreadRef && (openMap === undefined || isCurrentRouteThread())) {
         try {
           backgroundDraftOpened = Boolean(
-            await handleNewThread(
-              scopeProjectRef(activeProject.environmentId, activeProject.id),
-              resolveBackgroundDraftWorkspaceOptions({
+            await handleNewThread(scopeProjectRef(activeProject.environmentId, activeProject.id), {
+              ...resolveBackgroundDraftWorkspaceOptions({
                 envMode: sendEnvMode,
                 branch: activeThreadBranch,
                 startFromOrigin,
               }),
-            ),
+              ...(openMap ? { map: openMap } : {}),
+            }),
           );
         } catch (error) {
           clearBackgroundDraftSubmissionByRef(backgroundThreadRef);
@@ -1777,6 +1864,8 @@ export function useComposerSend(input: ComposerSendInput) {
         failure = startResult;
       } else {
         turnStartSucceeded = true;
+        // Again now that the thread exists, so that a map still on screen reads it.
+        if (mapPlaces !== null) void addMapThread(activeProject.id, threadIdForSend, mapPlaces);
         if (isSkillReloadCommand(trimmed)) {
           void refreshProviders({
             environmentId,
@@ -1837,6 +1926,13 @@ export function useComposerSend(input: ComposerSendInput) {
     // A message can wait while its server is removed, which cleared the drafts of its threads.
     const serverRemoved = readEnvironmentPresentation(environmentId) === undefined;
     if (failure !== null && !serverRemoved) {
+      if (mapBuildPlaces !== undefined) {
+        // The map moved on to a fresh draft, so it cannot tell that this build never started.
+        setMapPlanPhase(
+          scopedProjectKey(scopeProjectRef(activeProject.environmentId, activeProject.id)),
+          { type: "sketching" },
+        );
+      }
       if (isLocalDraftThread && draftId && draftThread) {
         const failureError = squashAtomCommandFailure(failure);
         restoreFailedDraftThread(

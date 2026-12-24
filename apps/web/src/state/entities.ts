@@ -153,6 +153,20 @@ const projectOrganizationEnvironmentIdsAtom = Atom.make((get) => {
   return previous !== null && sameEnvironmentIdSet(previous, next) ? previous : next;
 }).pipe(Atom.withLabel("web-project-organization-environment-ids"));
 
+const codebaseMapEnvironmentIdsAtom = Atom.make((get) => {
+  const next = new Set<EnvironmentId>();
+  for (const [environmentId, config] of get(environmentPresentations.serverConfigsAtom)) {
+    if (config.environment.capabilities.codebaseMap === true) next.add(environmentId);
+  }
+  const previous = Option.getOrNull(get.self<ReadonlySet<EnvironmentId>>());
+  return previous !== null && sameEnvironmentIdSet(previous, next) ? previous : next;
+}).pipe(Atom.withLabel("web-codebase-map-environment-ids"));
+
+/** Enabled environments whose server can draw a project's map. */
+export function useCodebaseMapEnvironmentIds(): ReadonlySet<EnvironmentId> {
+  return useAtomValue(codebaseMapEnvironmentIdsAtom);
+}
+
 /** Enabled environments whose server config has loaded; skips unrelated config pushes. */
 export function useServerConfigEnvironmentIds(): ReadonlySet<EnvironmentId> {
   return useAtomValue(serverConfigEnvironmentIdsAtom);
@@ -242,6 +256,31 @@ export function useQuietThreadShellSelector<A>(
   return useAtomValue(
     ref === null ? EMPTY_THREAD_SHELL_ATOM : environmentThreadShells.quietThreadShellAtom(ref),
     select,
+  );
+}
+
+const EMPTY_THREAD_KEYS_ATOM = Atom.make<ReadonlyArray<string>>(Object.freeze([])).pipe(
+  Atom.withLabel("web-settled-thread-keys:empty"),
+);
+
+const settledThreadKeysAtom = Atom.family((joinedKeys: string) =>
+  Atom.make((get) =>
+    joinedKeys
+      .split("\n")
+      .filter(
+        (key) =>
+          get(environmentThreadShells.quietThreadShellAtom(parseThreadKey(key)))
+            ?.settledOverride === "settled",
+      ),
+  ).pipe(Atom.withEquality(Equal.equals), Atom.withLabel("web-settled-thread-keys")),
+);
+
+/** Which of these threads are settled, by `threadKey`. Other shell changes do not re-render. */
+export function useSettledThreadKeys(refs: ReadonlyArray<ScopedThreadRef>): ReadonlyArray<string> {
+  return useAtomValue(
+    refs.length === 0
+      ? EMPTY_THREAD_KEYS_ATOM
+      : settledThreadKeysAtom(refs.map(threadKey).join("\n")),
   );
 }
 

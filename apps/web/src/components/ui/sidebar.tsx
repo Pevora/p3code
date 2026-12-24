@@ -784,6 +784,8 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
       className={cn(
         "relative flex min-w-0 w-full flex-1 flex-col bg-background surface-grain",
         "md:peer-data-[variant=floating]:my-2 md:peer-data-[variant=floating]:mr-2 md:peer-data-[variant=floating]:peer-data-[state=collapsed]:ml-2 md:peer-data-[variant=floating]:max-h-[calc(100dvh-1rem)] md:peer-data-[variant=floating]:rounded-xl md:peer-data-[variant=floating]:shadow-sm md:peer-data-[variant=floating]:ring-1 md:peer-data-[variant=floating]:ring-border",
+        // The page's columns are the cards; the clip margin leaves room for their shadows.
+        "md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:overflow-clip md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:[overflow-clip-margin:0.5rem] md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:rounded-none md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:bg-transparent md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:bg-none md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:shadow-none md:peer-data-[variant=floating]:has-[>[data-floating-panels]]:ring-0",
         "md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2 md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm/5",
         className,
       )}

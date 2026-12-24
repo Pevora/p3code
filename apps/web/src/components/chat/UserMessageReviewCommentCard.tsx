@@ -43,8 +43,10 @@ export default function UserMessageReviewCommentCard({
           {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}
         </div>
         <div className="text-2xs text-muted-foreground">
-          {reviewCommentSectionText(sectionTitle, m)} ·{" "}
-          {reviewCommentRangeText(comment.rangeLabel, m)}
+          {[
+            reviewCommentSectionText(sectionTitle, m),
+            ...(comment.rangeLabel === "" ? [] : [reviewCommentRangeText(comment.rangeLabel, m)]),
+          ].join(" · ")}
         </div>
       </div>
       {comment.text.length > 0 && (

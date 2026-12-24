@@ -336,3 +336,19 @@ export function buildSidebarProjectPickerEntries(input: {
   if (!preferred) return entries;
   return [preferred, ...entries.filter((entry) => entry !== preferred)];
 }
+
+/** The checkout whose map a project opens: the current one when it belongs to the project. */
+export function resolveMapProject(
+  group: SidebarProjectSnapshot,
+  mapEnvironmentIds: ReadonlySet<EnvironmentId>,
+  preferredProjectRef: ScopedProjectRef | null,
+): SidebarProjectGroupMember | null {
+  const memberProjects = group.memberProjects.filter(
+    (member) => !member.isScratch && mapEnvironmentIds.has(member.environmentId),
+  );
+  const [entry] = buildSidebarProjectPickerEntries({
+    groups: [{ ...group, memberProjects }],
+    preferredProjectRef,
+  });
+  return entry?.targetProject ?? null;
+}

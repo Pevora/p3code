@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "codebase-map": "node codebase-map/run.ts",
+    "message-target": "node message-target/run.ts",
     "mcp-tool-use": "node --env-file-if-exists=../.env mcp-tool-use/run.ts",
     "mcp-tool-use:trim-capture": "node mcp-tool-use/trim-capture.ts",
     "mcp-tool-use:regrade": "node mcp-tool-use/regrade.ts",

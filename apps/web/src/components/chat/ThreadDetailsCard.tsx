@@ -3,9 +3,11 @@ import { workspaceAreaProps } from "../../lib/workspaceFocus";
 import {
   useLayoutEffect,
   useState,
+  type Dispatch,
   type MouseEventHandler,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
 } from "react";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { ScrollArea } from "../ui/scroll-area";
@@ -21,11 +23,35 @@ import { observeResize } from "../../lib/observeResize";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 import { useOwnerWindow } from "../../lib/ownerWindow";
 
+/** Of the card's height, what the thread's own details can take while a map part shares it. */
+const DETAILS_SHARE_ON_MAP = 0.55;
+
+function MapPartSlot({
+  onSlot,
+  separated,
+}: {
+  onSlot: Dispatch<SetStateAction<HTMLElement | null>>;
+  separated: boolean;
+}) {
+  return (
+    <div
+      ref={(element) => {
+        onSlot(element);
+        // A closing popover leaves after the next slot is in place, so it only takes back its own.
+        return () => onSlot((current) => (current === element ? null : current));
+      }}
+      data-map-part-slot
+      className={cn("flex min-h-0 flex-col empty:hidden", separated && "border-t border-border/65")}
+    />
+  );
+}
+
 export function ThreadDetailsCard({
   threadRef,
   anchor,
   handle,
   contentKey,
+  mapPart,
   onContextMenu,
   children,
 }: {
@@ -34,6 +60,12 @@ export function ThreadDetailsCard({
   handle: ReturnType<typeof PopoverCreateHandle>;
   /** Changes when the set of rendered items changes, so cached heights are measured again. */
   contentKey: string;
+  /** Set while the map is open. It draws the selected part into this card, below the details. */
+  mapPart: {
+    readonly onSlot: Dispatch<SetStateAction<HTMLElement | null>>;
+    /** Height the composer covers at the bottom. */
+    readonly bottomInset: number;
+  } | null;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
   children: (density: "full" | "compact" | "essential") => ReactNode;
 }) {
@@ -59,7 +91,8 @@ export function ThreadDetailsCard({
   const contentHeights =
     measurements.key === measurementKey ? measurements.heights : { full: 0, compact: 0 };
   const height = placement?.height ?? Math.max(0, (canvas?.container.height ?? 0) - 52);
-  const density = resolveThreadDetailsCardDensity(height, contentHeights);
+  const detailsHeight = mapPart ? Math.floor(height * DETAILS_SHARE_ON_MAP) : height;
+  const density = resolveThreadDetailsCardDensity(detailsHeight, contentHeights);
   const measureDetailsCard = canvas?.measureDetailsCard;
   const cardWidth = preferredPlacement?.width;
   // The mode derives from canvas measurements, the preview frame and the
@@ -119,22 +152,44 @@ export function ThreadDetailsCard({
     environmentId,
     threadId,
   ]);
-  const card = (
+  const showsInlineDetails = placement !== null && inlineOpen;
+  const renderCard = (showsDetails: boolean, maxHeight: number | undefined) => (
     <div
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        "dropdown-glass isolate contain-paint flex max-h-full flex-col overflow-hidden rounded-2xl",
+        // Blurring a map that pans and zooms underneath would repaint the card every frame.
+        mapPart && "[--glass-backdrop-filter:none] [--glass-opacity:100%]",
         mode === "popover" &&
           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}
-      style={placement ? { maxHeight: height } : undefined}
+      style={maxHeight === undefined ? undefined : { maxHeight }}
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
-      <ScrollArea scrollFade className="min-h-0">
-        <div ref={setContentElement}>{children(density)}</div>
-      </ScrollArea>
+      {showsDetails ? (
+        <div
+          className={cn("grid min-h-0 grid-rows-[minmax(0,1fr)]", mapPart && "shrink-0")}
+          style={mapPart ? { maxHeight: detailsHeight } : undefined}
+        >
+          <ScrollArea scrollFade className="min-h-0">
+            <div ref={setContentElement}>{children(density)}</div>
+          </ScrollArea>
+        </div>
+      ) : null}
+      {mapPart ? <MapPartSlot onSlot={mapPart.onSlot} separated={showsDetails} /> : null}
     </div>
   );
+  const inlineTop = placement?.y ?? THREAD_DETAILS_CARD_GAP + topInset;
+  // Only open details move the composer out of the way. A map part on its own ends above it.
+  const inlineHeight = showsInlineDetails
+    ? height
+    : Math.max(
+        0,
+        (canvas?.container.height ?? 0) -
+          inlineTop -
+          (mapPart?.bottomInset ?? 0) -
+          THREAD_DETAILS_CARD_GAP,
+      );
   return (
     <Popover
       handle={handle}
@@ -164,25 +219,27 @@ export function ThreadDetailsCard({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      {placement && inlineOpen ? (
+      {showsInlineDetails || (mapPart && !(mode === "popover" && popoverOpen)) ? (
         <aside
           {...detailsArea}
           data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
           // Skip the return transition to avoid overlapping the rising preview.
           className={cn(
             "absolute z-20",
+            !showsInlineDetails && "has-[[data-map-part-slot]:empty]:hidden",
+            !placement && "w-(--thread-details-panel-width) max-w-[calc(100%-1.5rem)]",
             topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
           )}
           style={{
-            right: placement.right,
-            top: placement.y,
-            width: placement.width,
-            maxHeight: height,
+            right: THREAD_DETAILS_CARD_GAP,
+            top: inlineTop,
+            width: placement?.width,
+            maxHeight: inlineHeight,
           }}
           data-density={density}
           data-thread-details-panel="inline"
         >
-          {card}
+          {renderCard(showsInlineDetails, inlineHeight)}
         </aside>
       ) : null}
       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
@@ -208,7 +265,7 @@ export function ThreadDetailsCard({
       >
         {mode === "popover" ? (
           <div data-density={density} data-thread-details-panel="popover">
-            {card}
+            {renderCard(true, undefined)}
           </div>
         ) : null}
       </PopoverPopup>

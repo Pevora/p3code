@@ -4,8 +4,8 @@ import { msg } from "gt-react";
 
 // Ids are stored in client settings, so never rename one.
 export const THREAD_DETAILS_ITEMS = [
-  { id: "environment", label: msg("Environment"), defaultVisible: true },
-  { id: "workspace", label: msg("Local checkout or worktree"), defaultVisible: true },
+  { id: "environment", label: msg("Environment"), defaultVisible: false },
+  { id: "workspace", label: msg("Local checkout or worktree"), defaultVisible: false },
   { id: "openIn", label: msg("Open in editor"), defaultVisible: true },
   { id: "scripts", label: msg("Project scripts"), defaultVisible: true },
   { id: "branch", label: msg("Branch and pull request"), defaultVisible: true },
@@ -54,7 +54,7 @@ const SPLIT_FROM = { repositories: "gitActions", workspace: "environment" } as c
 function defaultVisible(item: ThreadDetailsItem, settings: ThreadDetailsItemSettings) {
   if (item.id === "usage" || item.id === "context") return settings.threadDetailsUsageEnabled;
   if (item.id === "repositories" || item.id === "workspace")
-    return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? true;
+    return settings.threadDetailsItems[SPLIT_FROM[item.id]] ?? item.defaultVisible;
   return item.defaultVisible;
 }
 
@@ -80,7 +80,7 @@ export function setThreadDetailsItem(
   // Changing the older item would otherwise change the split one's default with it.
   const split = Object.entries(SPLIT_FROM).find(([, from]) => from === item.id)?.[0];
   return split !== undefined && rest[split] === undefined
-    ? { ...next, [split]: settings.threadDetailsItems[item.id] ?? true }
+    ? { ...next, [split]: settings.threadDetailsItems[item.id] ?? item.defaultVisible }
     : next;
 }
 

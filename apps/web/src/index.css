@@ -36,6 +36,23 @@
 @custom-variant light (&:not(.dark, .dark *));
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
 @custom-variant wco (&:is(.wco, .wco *));
+/* A page whose columns are separate cards beside the floating sidebar. Pop-outs and phone
+   layouts have no such sidebar, so their panels stay docked. */
+@custom-variant floating-panels {
+  @media (width >= 48rem) {
+    &:is(
+      [data-slot="sidebar"][data-variant="floating"]
+        ~ [data-slot="sidebar-inset"]
+        > [data-floating-panels],
+      [data-slot="sidebar"][data-variant="floating"]
+        ~ [data-slot="sidebar-inset"]
+        > [data-floating-panels]
+        *
+    ) {
+      @slot;
+    }
+  }
+}
 
 /* Secondary hovering pointers reveal sidebar actions on touch-primary devices. */
 @custom-variant any-hover {

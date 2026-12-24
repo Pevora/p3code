@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 
 import { isElectron } from "~/env";
 import { cn } from "~/lib/utils";
+import { FLOATING_PANEL_CLASS } from "~/floatingPanels";
 import { Button } from "../ui/button";
 import { RefreshIcon } from "../ui/refresh-icon";
 import {
@@ -179,7 +180,7 @@ export function PullRequestsColumn({
       inert={maximizedAway}
       className={cn(
         "@container/pr-list flex min-h-0 min-w-0 flex-col overflow-x-hidden bg-background",
-        maximizedAway ? "w-0 flex-none" : "flex-1",
+        maximizedAway ? "w-0 flex-none" : ["flex-1", FLOATING_PANEL_CLASS],
       )}
     >
       <WorkspacePageHeader

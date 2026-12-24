@@ -1,5 +1,5 @@
 import { useGT } from "gt-react";
-import { SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
+import { MapIcon, SearchIcon, SquarePenIcon, XIcon } from "lucide-react";
 import {
   type ComponentProps,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -17,6 +17,9 @@ import { textDirection } from "~/textDirection";
 export interface SidebarThreadHeaderProps {
   hasProjects: boolean;
   projectScope: ReactNode;
+  /** Absent when no project here can show a map. */
+  onOpenMap: ((event: ReactMouseEvent) => void) | undefined;
+  mapShortcutLabel: string | null | undefined;
   onNewThread: (event: ReactMouseEvent) => void;
   newThreadDisabled: boolean;
   newThreadShortcutLabel: string | null | undefined;
@@ -36,6 +39,8 @@ export interface SidebarThreadHeaderProps {
 export function SidebarThreadHeader({
   hasProjects,
   projectScope,
+  onOpenMap,
+  mapShortcutLabel,
   onNewThread,
   newThreadDisabled,
   newThreadShortcutLabel,
@@ -104,6 +109,30 @@ export function SidebarThreadHeader({
       </div>
       <div className="flex shrink-0 items-center">
         {hasProjects ? projectScope : null}
+        {onOpenMap ? (
+          <SidebarHeaderIconButton
+            label={gt`Open map`}
+            tooltip={
+              showNewThreadInProjectHint ? (
+                <span className="flex flex-col gap-0.5">
+                  <span>{gt`Open map`}</span>
+                  <span className="text-muted-foreground">
+                    {mapShortcutLabel
+                      ? gt`Map of current project: Shift+click (${{ shortcut: mapShortcutLabel }})`
+                      : gt`Map of current project: Shift+click`}
+                  </span>
+                </span>
+              ) : mapShortcutLabel ? (
+                gt`Open map (${{ shortcut: mapShortcutLabel }})`
+              ) : (
+                gt`Open map`
+              )
+            }
+            onClick={onOpenMap}
+          >
+            <MapIcon />
+          </SidebarHeaderIconButton>
+        ) : null}
         <SidebarHeaderIconButton
           label={gt`New thread`}
           tooltip={

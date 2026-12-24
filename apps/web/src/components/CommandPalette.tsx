@@ -76,6 +76,7 @@ import {
   FolderPlusIcon,
   MessageSquareDashedIcon,
   LinkIcon,
+  MapIcon,
   MessageSquareIcon,
   PaletteIcon,
   RotateCcwIcon,
@@ -111,6 +112,7 @@ import { type DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useDesktopLocalBootstraps } from "../connection/useDesktopLocalBootstraps";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useCodebaseMapNavigation } from "../hooks/useCodebaseMap";
 import { useActiveCopyReferenceTarget } from "../hooks/useActiveCopyReferenceTarget";
 import { linkOrigin } from "../hostedPairing";
 import { copyActiveReference, resolveActiveReferenceCopyTarget } from "../lib/copyThreadReference";
@@ -155,6 +157,7 @@ import {
 import {
   readVisibleThreadShells,
   useAnyEnvironmentHiding,
+  useCodebaseMapEnvironmentIds,
   useHiddenThreadKeys,
   useEnvironmentThreadRefs,
   useProjects,
@@ -257,10 +260,7 @@ import {
   useProjectLookups,
   useSortedProjectGroups,
 } from "./CommandPaletteLookups";
-import {
-  buildNewThreadInProjectItems,
-  buildProjectSearchItems,
-} from "./CommandPaletteProjectItems";
+import { buildProjectTargetItems, buildProjectSearchItems } from "./CommandPaletteProjectItems";
 import {
   CommandPaletteSubmitButton,
   NewProjectPublishHostPicker,
@@ -300,7 +300,11 @@ import { ComposerHandleContext, useComposerHandleContext } from "../composerHand
 import type { ChatComposerHandle } from "./chat/ChatComposer";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { projectHasReadyProvider } from "@t3tools/client-runtime/state/new-thread-project";
-import { buildSidebarProjectPickerEntries } from "../sidebarProjectGrouping";
+import {
+  buildSidebarProjectPickerEntries,
+  resolveMapProject,
+  type SidebarProjectSnapshot,
+} from "../sidebarProjectGrouping";
 import { PullRequestGlyph } from "~/components/pullRequest/pullRequestIcons";
 import { readPullRequestListPreferences } from "~/components/pullRequest/pullRequestListPreferences";
 import { readIssueListPreferences } from "~/components/issue/issueListPreferences";
@@ -312,6 +316,7 @@ import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 const EMPTY_BROWSE_ENTRIES: FilesystemBrowseResult["entries"] = [];
 const ADD_PROJECT_ENTRY_GROUP = "add-project";
 const NEW_THREAD_IN_GROUP = "projects";
+const MAP_OF_GROUP = "map-of";
 const latestProjectOpen = new Map<DraftId | null, symbol>();
 
 /** The submenu an open intent starts in; its groups resolve while rendering. */
@@ -329,6 +334,11 @@ function openIntentView(
       return {
         addonIcon: <SquarePenIcon className={ADDON_ICON_CLASS} />,
         groups: [{ value: NEW_THREAD_IN_GROUP, label: resolve(msg("Projects")), items: [] }],
+      };
+    case "map-of":
+      return {
+        addonIcon: <MapIcon className={ADDON_ICON_CLASS} />,
+        groups: [{ value: MAP_OF_GROUP, label: resolve(msg("Projects")), items: [] }],
       };
     case "change-theme":
       return {
@@ -582,6 +592,8 @@ function OpenCommandPaletteDialog(props: {
   const settingsSearchItems = useCommandPaletteSettingsItems(deferredQuery.trim().length > 0);
   const { activeDraftThread, activeThread, defaultProjectRef, handleNewThread } =
     useHandleNewThread();
+  const { openMap } = useCodebaseMapNavigation();
+  const mapEnvironmentIds = useCodebaseMapEnvironmentIds();
   const paletteRouteTarget = useThreadRouteTarget();
   const projects = useProjects();
   const issuesPanelEnvironmentId =
@@ -800,11 +812,12 @@ function OpenCommandPaletteDialog(props: {
     ...targetProject,
     displayName: group.displayName,
   }));
-  const projectGroupByTargetKey = new Map(
-    projectPickerEntries.map(({ group, targetProject }) => [
-      `${targetProject.environmentId}:${targetProject.id}`,
-      group,
-    ]),
+  const projectGroupByTargetKey = new Map<string, SidebarProjectSnapshot>(
+    projectPickerEntries.flatMap(({ group }) =>
+      group.memberProjects.map(
+        (member) => [`${member.environmentId}:${member.id}`, group] as const,
+      ),
+    ),
   );
   const { canPinProjectGroup, toggleProjectGroupPin } = useProjectPin();
   // A row's target record can change when another machine's copy loads, so the kept
@@ -961,6 +974,14 @@ function OpenCommandPaletteDialog(props: {
   const currentProjectEnvironmentId =
     activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null;
   const currentProjectId = activeThread?.projectId ?? activeDraftThread?.projectId ?? null;
+  const mapNavigation = useCodebaseMapNavigation();
+  const mapProjectRef =
+    currentProjectEnvironmentId !== null &&
+    currentProjectId !== null &&
+    environments.find((environment) => environment.environmentId === currentProjectEnvironmentId)
+      ?.serverConfig?.environment.capabilities.codebaseMap === true
+      ? scopeProjectRef(currentProjectEnvironmentId, currentProjectId)
+      : null;
   const scratchTargetEnvironmentId = scratchEnvironmentId(currentProjectEnvironmentId);
   const supportsTriage = (environmentId: EnvironmentId | null) =>
     environments.find((environment) => environment.environmentId === environmentId)?.serverConfig
@@ -1128,7 +1149,8 @@ function OpenCommandPaletteDialog(props: {
         currentProjectId === null
           ? undefined
           : projectPickerEntries.find((entry) => entry.isPreferred);
-      const projectItems = buildNewThreadInProjectItems({
+      const projectItems = buildProjectTargetItems({
+        valuePrefix: "new-thread-in",
         projects: pickerProjects.filter((project) => !isScratch(project)),
         currentProjectKey: currentEntry
           ? `${currentEntry.targetProject.environmentId}:${currentEntry.targetProject.id}`
@@ -1167,6 +1189,29 @@ function OpenCommandPaletteDialog(props: {
       ];
     })(),
     rowOrderKey("new-thread-in"),
+    true,
+  );
+  const mapEntries = projectPickerEntries.flatMap(({ group, isPreferred }) => {
+    const project = resolveMapProject(group, mapEnvironmentIds, contextualProjectRef);
+    return project
+      ? [{ project: { ...project, displayName: group.displayName }, isPreferred }]
+      : [];
+  });
+  const currentMapProject =
+    currentProjectId === null ? undefined : mapEntries.find((entry) => entry.isPreferred)?.project;
+  const projectMapItems = useOrderWhileOpen(
+    buildProjectTargetItems({
+      valuePrefix: "map-of",
+      projects: mapEntries.map(({ project }) => project),
+      currentProjectKey: currentMapProject
+        ? `${currentMapProject.environmentId}:${currentMapProject.id}`
+        : null,
+      projectGroupByTargetKey,
+      locationByEnvironmentId: projectEnvironmentLocationById,
+      pin: projectPin,
+      runProject: (project) => openMap(scopeProjectRef(project.environmentId, project.id)),
+    }),
+    rowOrderKey("map-of"),
     true,
   );
   // Root search suggestions copy these numbers; the picker renumbers its shown rows below.
@@ -1644,6 +1689,18 @@ function OpenCommandPaletteDialog(props: {
     });
   }
 
+  if (projectMapItems.length > 0) {
+    actionItems.push({
+      kind: "submenu",
+      value: "action:map-of",
+      searchTerms: ["map", "codebase", "project", "overview", "architecture", "systems"],
+      title: gt`Open map of...`,
+      icon: <MapIcon className={ITEM_ICON_CLASS} />,
+      addonIcon: <MapIcon className={ADDON_ICON_CLASS} />,
+      groups: [{ value: MAP_OF_GROUP, label: gt`Projects`, items: projectMapItems }],
+    });
+  }
+
   if (scratchTargetEnvironmentId !== null) {
     actionItems.push({
       kind: "action",
@@ -1716,6 +1773,20 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: "chat.find",
       run: async () => {
         openThreadFind(activeThreadKey);
+      },
+    });
+  }
+
+  if (mapProjectRef !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "toggle-codebase-map",
+      title: gt`Switch between chat and map`,
+      searchTerms: ["map", "codebase", "zoom", "overview", "architecture", "floorplan"],
+      icon: <MapIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "map.toggle",
+      run: async () => {
+        mapNavigation.toggleMap(mapProjectRef);
       },
     });
   }
@@ -2223,13 +2294,16 @@ function OpenCommandPaletteDialog(props: {
                   items: projectThreadItems.length > 0 ? projectThreadItems : [addProjectAction],
                 },
               ]
-            : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) && portForwardItem
-              ? portForwardItem.groups
-              : currentView?.groups[0]?.value === "themes"
-                ? changeThemeItem.groups
-                : currentView?.groups[0]?.value === "appearance"
-                  ? changeAppearanceItem.groups
-                  : (currentView?.groups ?? rootGroups);
+            : currentView?.groups[0]?.value === MAP_OF_GROUP
+              ? [{ value: MAP_OF_GROUP, label: gt`Projects`, items: projectMapItems }]
+              : currentView?.groups[0]?.value.startsWith(PORT_FORWARD_GROUP_PREFIX) &&
+                  portForwardItem
+                ? portForwardItem.groups
+                : currentView?.groups[0]?.value === "themes"
+                  ? changeThemeItem.groups
+                  : currentView?.groups[0]?.value === "appearance"
+                    ? changeAppearanceItem.groups
+                    : (currentView?.groups ?? rootGroups);
 
   const isLinkedThreadSearch =
     linkedThreadSearch?.linkedThreads !== undefined && deferredQuery === linkedThreadSearch.query;
@@ -2279,7 +2353,7 @@ function OpenCommandPaletteDialog(props: {
   );
   // Jump shortcuts number the project rows as shown, so a pin cannot move a number to another row.
   const filteredGroups = searchedGroups.map((group) => {
-    if (group.value !== NEW_THREAD_IN_GROUP) return group;
+    if (group.value !== NEW_THREAD_IN_GROUP && group.value !== MAP_OF_GROUP) return group;
     const jumpItems = new Map(
       enumerateCommandPaletteItems(
         group.items.filter(

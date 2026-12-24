@@ -365,6 +365,14 @@
       "types": "./src/state/entities.ts",
       "default": "./src/state/entities.ts"
     },
+    "./codebase-map": {
+      "types": "./src/codebaseMap/index.ts",
+      "default": "./src/codebaseMap/index.ts"
+    },
+    "./state/codebase-map": {
+      "types": "./src/state/codebaseMap.ts",
+      "default": "./src/state/codebaseMap.ts"
+    },
     "./state/filesystem": {
       "types": "./src/state/filesystem.ts",
       "default": "./src/state/filesystem.ts"

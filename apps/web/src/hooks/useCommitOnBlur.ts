@@ -1,6 +1,9 @@
 import { type ChangeEvent, type KeyboardEvent, useRef, useState } from "react";
 
-export function useCommitOnBlur(
+/** Enter commits as leaving does. In a text area, Shift+Enter starts a new line. */
+export function useCommitOnBlur<
+  E extends HTMLInputElement | HTMLTextAreaElement = HTMLInputElement,
+>(
   value: string,
   onCommit: (next: string) => void,
   normalizeDraft?: (previous: string, next: string) => string,
@@ -10,7 +13,7 @@ export function useCommitOnBlur(
 
   return {
     value: draft ?? value,
-    onChange: (event: ChangeEvent<HTMLInputElement>) => {
+    onChange: (event: ChangeEvent<E>) => {
       const next = event.target.value;
       setDraft(normalizeDraft ? normalizeDraft(draft ?? value, next) : next);
     },
@@ -25,11 +28,14 @@ export function useCommitOnBlur(
         onCommit(next);
       }
     },
-    onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+    onKeyDown: (event: KeyboardEvent<E>) => {
       if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-      if (event.key === "Enter") {
+      if (
+        event.key === "Enter" &&
+        !(event.shiftKey && event.currentTarget.tagName === "TEXTAREA")
+      ) {
         event.preventDefault();
-        (event.target as HTMLInputElement).blur();
+        event.currentTarget.blur();
       }
     },
   };

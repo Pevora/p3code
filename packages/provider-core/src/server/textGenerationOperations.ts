@@ -9,10 +9,13 @@ import { extractJsonObject } from "@t3tools/shared/schemaJson";
 import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
+  buildCodebaseMapPrompt,
   buildCommitMessagePrompt,
+  buildMessageTargetPrompt,
   buildPrContentPrompt,
   buildReviewGuidePrompt,
   buildThreadTitlePrompt,
+  messageTarget,
 } from "./textGenerationPrompts.ts";
 import {
   sanitizeCommitSubject,
@@ -53,7 +56,11 @@ const INVESTIGATION_TIMEOUT_MS = 15 * 60_000;
 export const investigationUnsupported = (operation: Operation, provider: string) =>
   new TextGenerationError({
     operation,
-    detail: `${provider} cannot investigate a checkout read-only. Choose another review guide model, or source control writer model when none is set.`,
+    detail: `${provider} cannot investigate a checkout read-only. Choose another ${
+      operation === "generateCodebaseMap"
+        ? "codebase map model, or review guide model"
+        : "review guide model, or source control writer model"
+    } when none is set.`,
   });
 
 export type Runner = <S extends Schema.Top>(
@@ -244,12 +251,38 @@ export function fromRunner(
     });
   });
 
+  const generateCodebaseMap: ProviderTextGeneration["generateCodebaseMap"] = Effect.fn(
+    `${name}.generateCodebaseMap`,
+  )(function* (input) {
+    return yield* run({
+      operation: "generateCodebaseMap",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      investigate: { timeoutMs: INVESTIGATION_TIMEOUT_MS, projectCwd: input.projectCwd },
+      ...buildCodebaseMapPrompt(input),
+    });
+  });
+
+  const generateMessageTarget: ProviderTextGeneration["generateMessageTarget"] = Effect.fn(
+    `${name}.generateMessageTarget`,
+  )(function* (input) {
+    const generated = yield* run({
+      operation: "generateMessageTarget",
+      cwd: input.cwd,
+      modelSelection: input.modelSelection,
+      ...buildMessageTargetPrompt(input),
+    });
+    return messageTarget(generated.thread, input.threads);
+  });
+
   return {
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
     generateThreadTitle,
     generateReviewGuide,
+    generateCodebaseMap,
+    generateMessageTarget,
     generateTranscriptionPostProcessing,
   } satisfies ProviderTextGeneration;
 }

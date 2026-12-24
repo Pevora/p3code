@@ -291,6 +291,8 @@ export function syncBrowserChromeTheme() {
   const surfaceColor = normalizeThemeColor(
     getComputedStyle(resolveBrowserChromeSurface()).backgroundColor,
   );
+  // Floating panels leave the main surface transparent; the last synced color would hide the theme's.
+  document.body.style.removeProperty("background-color");
   const fallbackColor = normalizeThemeColor(getComputedStyle(document.body).backgroundColor);
   const backgroundColor = themeChromeColor ?? surfaceColor ?? fallbackColor;
   if (!backgroundColor) return;

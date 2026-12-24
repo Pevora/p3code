@@ -85,10 +85,18 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     if (sheet?.parentElement && minZIndex > 0) {
       setLifted({ zIndex: minZIndex, container: sheet.parentElement });
     }
+    const panel = element.closest('[data-preview-panel-mode="inline"]');
     const update = () => {
       const rect = element.getBoundingClientRect();
       const presentation = presentationRef.current;
       const zIndex = Math.max(presentation.zIndex, minZIndex);
+      // The webview is not a child of the panel, so a floating panel's round corners cannot clip it.
+      const panelRadius =
+        panel && presentation.cornerRadius === 0
+          ? getComputedStyle(panel).borderBottomLeftRadius
+          : "0px";
+      const cornerRadius =
+        panelRadius === "0px" ? presentation.cornerRadius : `0 0 ${panelRadius} ${panelRadius}`;
       const presented = lease.present(
         {
           x: Math.round(rect.x),
@@ -97,7 +105,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
           height: Math.max(1, Math.round(rect.height)),
         },
         presentation.visible && rect.width > 0 && rect.height > 0,
-        presentation.cornerRadius,
+        cornerRadius,
         zIndex,
       );
       if (presentation.visible && !presented) {
@@ -111,7 +119,7 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
             height: Math.max(1, Math.round(rect.height)),
           },
           rect.width > 0 && rect.height > 0,
-          presentation.cornerRadius,
+          cornerRadius,
           zIndex,
         );
       }
@@ -120,7 +128,6 @@ function MainWindowBrowserSurfaceSlot(props: BrowserSurfaceSlotProps) {
     update();
     const observed: Element[] = [element];
     // Inline shells animate without resizing the slot, so observe the shell too.
-    const panel = element.closest('[data-preview-panel-mode="inline"]');
     if (panel) observed.push(panel);
     // Sidebar width changes move the slot without changing its size or column offset.
     observed.push(...document.querySelectorAll('[data-slot="sidebar-gap"]'));

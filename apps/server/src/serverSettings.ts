@@ -87,6 +87,7 @@ import {
 } from "./settingsSecrets.ts";
 
 export {
+  resolveCodebaseMapModelSelection,
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
 } from "@t3tools/shared/serverSettings";
@@ -314,6 +315,7 @@ const NULLABLE_MODEL_SELECTION_KEYS = [
   "fallbackModelSelection",
   "sourceControlWriterModelSelection",
   "reviewGuideModelSelection",
+  "codebaseMapModelSelection",
   "speechPostProcessingModelSelection",
 ] as const satisfies ReadonlyArray<keyof ServerSettings>;
 
@@ -322,6 +324,7 @@ const PROJECT_MODEL_SELECTION_KEYS = [
   "textGenerationModelSelection",
   "sourceControlWriterModelSelection",
   "reviewGuideModelSelection",
+  "codebaseMapModelSelection",
 ] as const satisfies ReadonlyArray<keyof ProjectSettingsOverrides>;
 
 const secretProviderConfigGuards = new Map(
@@ -886,6 +889,7 @@ const ATOMIC_SETTINGS_KEYS: ReadonlySet<string> = new Set([
   "providerHealthRefreshInterval",
   "sourceControlWriterModelSelection",
   "reviewGuideModelSelection",
+  "codebaseMapModelSelection",
   "textGenerationModelSelection",
   "fallbackModelSelection",
   "pullRequestMergeMethod",

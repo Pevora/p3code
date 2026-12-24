@@ -15,12 +15,13 @@ import type {
   PreviewAnnotationPayload,
   ThreadContextRecord,
 } from "@t3tools/contracts";
+import { isMapSectionId } from "@t3tools/shared/codebaseMap";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { videoMimeType } from "@t3tools/shared/video";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
 import { InlineAudioPreview } from "./files/InlineAudioPreview";
-import { MessageCircleIcon, MousePointerClickIcon, QuoteIcon } from "lucide-react";
+import { BlocksIcon, MessageCircleIcon, MousePointerClickIcon, QuoteIcon } from "lucide-react";
 import { createContext, type ReactElement, type ReactNode, use } from "react";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import type { MessageResolver } from "../i18n/messages";
@@ -378,12 +379,15 @@ function ReviewCommentContextChip(props: {
   kind: ContextChipKind;
 }) {
   const messages = useMessages();
+  const isMapPart = isMapSectionId(props.record.sectionId);
   const isFileQuote = !props.isPullRequest && isFileQuoteReviewComment(props.record);
   return (
     <ContextChip
       icon={
         props.isPullRequest ? (
           <PullRequestGlyph.pullRequest />
+        ) : isMapPart ? (
+          <BlocksIcon />
         ) : isFileQuote ? (
           <QuoteIcon />
         ) : (
@@ -396,7 +400,9 @@ function ReviewCommentContextChip(props: {
           ? pullRequestContextKindLabel(props.record, messages)
           : isFileQuote
             ? msg("File excerpt")
-            : msg("Review comment")
+            : isMapPart
+              ? msg("Part of the map")
+              : msg("Review comment")
       }
       details={<ComposerReviewCommentDetails comment={props.record} />}
       detailsMode={props.detailsMode}
@@ -485,8 +491,12 @@ function ComposerReviewCommentDetails({ comment }: { comment: ReviewCommentConte
           {comment.filePath}
         </div>
         <div className="text-secondary-label text-2xs">
-          {reviewCommentSectionText(sectionTitle, messages)} ·{" "}
-          {reviewCommentRangeText(comment.rangeLabel, messages)}
+          {[
+            reviewCommentSectionText(sectionTitle, messages),
+            ...(comment.rangeLabel === ""
+              ? []
+              : [reviewCommentRangeText(comment.rangeLabel, messages)]),
+          ].join(" · ")}
         </div>
       </div>
       {comment.text.trim() ? (

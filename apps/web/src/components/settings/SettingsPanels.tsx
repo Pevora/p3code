@@ -47,6 +47,7 @@ import { APP_VERSION } from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { AgentInstructionsSettings } from "./AgentInstructionsSettings";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
+import { CodebaseMapModelRow } from "./CodebaseMapModelRow";
 import {
   canCheckForUpdate,
   getDesktopUpdateButtonTooltip,
@@ -2409,6 +2410,7 @@ export function ThreadsSettingsPanel() {
             )
           }
         />
+        <CodebaseMapModelRow />
         <PromptSuggestionsRow />
         <AdvancedSettings
           targetIds={[setting("thread-title-instructions").id, setting("response-streaming").id]}

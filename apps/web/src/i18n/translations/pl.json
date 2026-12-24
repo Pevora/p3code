@@ -7059,10 +7059,12 @@
   "5480cdeb9795f7a1": "Żadne połączone środowisko nie może dodać projektu",
   "abd95723403df0ca": ["Nowy wątek w ", ["project"]],
   "7ad1ff3a368cfe88": "Nowy wątek w...",
+  "2ed78d2af8062498": "Otwórz mapę projektu...",
   "571ffaa4bc0b1432": "Nowy wątek bez projektu",
   "9a9813c9ac981d18": "Klasyfikuj zgłoszenie",
   "eed6e484b6d1ae83": "Agent bada problem z P3 Code i pomaga utworzyć zgłoszenie",
   "f6386ab1adfc0f0a": "Znajdź w bieżącym wątku",
+  "90813cec53a9d014": "Przełącz między czatem a mapą",
   "0a11016604287688": "Znajdź na stronie w przeglądarce",
   "1e4799a24780496c": "Skopiuj link do promptu",
   "e7c030ee935e6eff": "Skopiuj link do promptu z repo i modelem",
@@ -8239,6 +8241,7 @@
   "b80b9f86f2172c46": "Wszystkie projekty",
   "7f1ecb85ce32596b": "Nie udało się skopiować gałęzi",
   "373e4ba119612e4e": "Nie udało się skopiować identyfikatora wątku",
+  "cc220d8ceaadc4a3": "Otwórz mapę",
   "98fc8937fe327596": "Tytuł wątku nie może być pusty",
   "44d341907571bd4f": "Nie udało się zmienić nazwy wątku",
   "19180f7cff28da58": "Nie udało się dokończyć wątku",
@@ -8995,6 +8998,7 @@
   "24c98c5086b8e76e": "Odznacz wszystko",
   "bbc5a6605d82655d": [["status"], ": ", ["title"]],
   "d5fee41d56b41893": "Fragment pliku",
+  "1d7910cf0408b593": "Część mapy",
   "ebabfd5ade14ab44": "Komentarz przeglądu",
   "46514921584caa25": [
     [
@@ -9561,6 +9565,7 @@
   "f6297a96d28466a3": ["L", ["start"], " do L", ["end"]],
   "a1578428b5f6df44": "Komentarz do pliku",
   "3abbdc3094b1008f": "Przewodnik przeglądu",
+  "119bfc9e85d4ecb0": "Z mapy",
   "ceaff808ba0d18b9": ["Przegląd PR #", ["number"]],
   "872ff6a35b52bd14": [["start"], " do ", ["end"]],
   "86fc25cb12d6d443": [
@@ -10073,6 +10078,9 @@
   "5ccdfad88d67abce": "Ścieżka nawigacyjna wątku",
   "e250dd3ecc9f364a": ["Otwórz nadrzędny wątek: ", ["title"]],
   "8db02b98d4297404": ["Działania wątku dla ", ["title"]],
+  "ed0e83be5c4c238b": "Pokaż",
+  "12b50d546c3ed17b": "Zobacz i zmieniaj cały kod",
+  "fc859022a0ab5996": ["Zobacz i zmieniaj cały kod (", ["shortcut"], ")"],
   "6776c8c65bce6d94": [
     "Nowy wątek w ",
     {
@@ -10080,6 +10088,7 @@
       "v": "v"
     }
   ],
+  "51a55c0a8636a0f2": "Mapa",
   "618698958b0620de": [
     "Rozpoczęty przez agenta na ",
     {
@@ -10088,6 +10097,8 @@
     },
     " przez powiązane środowisko."
   ],
+  "022cf3a5479532dc": "Czat",
+  "63d121151b4044ee": "Mapa",
   "01b498bc46bc79d1": ["Podgląd ", ["name"]],
   "8efcc803cb1c777c": "Podgląd obrazu",
   "83d23a73a0803165": "Dźwięk niedostępny",
@@ -12286,6 +12297,7 @@
       }
     ]
   ],
+  "97a986d7d7d1a926": ["Wysłano do „", ["title"], "”"],
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -12378,12 +12390,94 @@
   "fdf333d770d205eb": "Nie udało się sforkować tej odpowiedzi.",
   "9c6f5ea8d239c0b5": "Fork został utworzony, ale jego dane wątku nie dotarły do tego klienta. Połącz się ponownie i spróbuj otworzyć go z paska bocznego.",
   "073385b60f0e5c2c": "Limity użycia są niedostępne dla tego dostawcy",
+  "3a00138c912b7628": "Nie udało się narysować systemów",
+  "be60331bb28ef2a7": "Nowa część",
+  "55268706ff6b58e3": "Najpierw napisz, czym jest nowa część",
+  "fef0824b7f0f7f73": "Szkic odrzucony",
+  "47a482fa8592f06b": "Poziomy",
+  "4bb5ac22e02b71b3": "Pokaż całą aplikację",
+  "8bdfc9a8c9018f67": "Narysuj systemy ponownie",
+  "d0d3ede268bd8ea8": "Nie udało się narysować mapy",
+  "76a105f128dc3ce5": "Nie ma jeszcze czego pokazać na mapie",
+  "da6510cd7fcfa04d": "Poproś o coś poniżej. Mapa wypełnia się w miarę dodawania plików.",
+  "f1976ee758d2131d": "Rysowanie mapy…",
+  "4b28312b6c10d61b": "Rysowanie systemów…",
+  "b19b450e68bbfd64": "Zobacz, z czego składa się twoja aplikacja",
+  "546d337220e6f302": "Agent czyta projekt. Może to potrwać kilka minut, a w tym czasie możesz opuścić ten widok.",
+  "9801db5414c54d33": "Systemy tego projektu nie zostały jeszcze narysowane, a tutaj nie masz uprawnień, aby to rozpocząć.",
+  "4fdf81d6f75ad69d": "Agent czyta projekt i rysuje jego działające części oraz połączenia między nimi, od całych systemów po takie rzeczy jak licznik ponowień. Potem możesz je tutaj dodawać, usuwać i łączyć na nowo.",
+  "36c7693a5914b2a8": "Narysuj systemy",
+  "8038e15e523aad83": "Działa poza tym projektem, więc w środku nie ma nic więcej.",
+  "63a229194d87f1f0": "W środku jeszcze nic nie ma.",
+  "69d4680bc3179df1": "Ten plik nie zawiera tekstu do pokazania tutaj.",
   "3f8d665962f5a2a4": "Nie dodano",
   "2972f2817ea47c52": "Łączenie…",
   "26f1c8878ff5e122": "Dodawanie…",
   "b7839c9072cf0aa7": "Dodaj trasę",
   "087be4f220cd9c0d": "Włączanie…",
   "fb4516dffeebe159": "Gotowe",
+  "d975ed8a8332723d": "Dodaj",
+  "ac446308e609d822": "Edytuj",
+  "3cde84329b3201cc": ["Kliknij część, której ma używać ", { "i": 1, "v": "v" }],
+  "6d8b2862dd3f5304": "Aktualizowanie mapy…",
+  "b9a2b5482ec4a9bf": "Mapa kodu",
+  "bbb3c05b6f168bab": "Upuść na polu, aby je połączyć",
+  "b5bbf9135807bc88": ["Przenieś do: ", { "i": 1, "v": "v" }],
+  "28612f1d8d180216": ["Nowa część w: ", { "i": 1, "v": "v" }],
+  "2019a2d3476a23e3": ["Połącz z: ", { "i": 1, "v": "v" }],
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " wiersze"],
+        "many": [["count"], " wierszy"],
+        "one": [["count"], " wiersz"],
+        "other": [["count"], " wiersza"]
+      }
+    ]
+  ],
+  "7d04b60f57cfa3bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " część"],
+        "few": [["count"], " części"],
+        "many": [["count"], " części"],
+        "other": [["count"], " części"]
+      }
+    ]
+  ],
+  "42725710910c4549": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " zaplanowana"],
+        "few": [["count"], " zaplanowane"],
+        "many": [["count"], " zaplanowanych"],
+        "other": [["count"], " zaplanowanej"]
+      }
+    ]
+  ],
+  "1eb052c92b09c5bc": "Zmieniony",
+  "fbbe7bcdb2d3a858": [
+    [
+      "count",
+      "plural",
+      {
+        "few": [["count"], " zmienione"],
+        "many": [["count"], " zmienionych"],
+        "one": [["count"], " zmieniony"],
+        "other": [["count"], " zmienionego"]
+      }
+    ]
+  ],
+  "53d2ecba7ca68eab": "Nowe",
+  "4c4bfc8c5c06d3ea": "Usuń",
+  "0e591f7298fc2976": "Przeniesione",
+  "a328e7b7cdede3c4": "W czacie",
   "923433741e1c10a2": "Połączono",
   "54749e4dbf685fcb": "Ponowne łączenie…",
   "98d972592024c01a": "Nie udało się otworzyć linku",
@@ -13065,6 +13159,10 @@
   "bfba63059dc42ac4": "Nie znaleziono plików.",
   "5ff3b8e8a94eeef4": "Wstecz",
   "21737fd15a710fa9": "Otwórz plik",
+  "77072daba50cc6d2": "Pokaż mniejsze części",
+  "b785e84aa560d40c": "Dodaj część",
+  "4754725fab1010d7": "Połącz z…",
+  "795f6b613f378165": "Usuń",
   "25a3381da355603a": "Szukaj plików…",
   "12e0b17270235916": "Otwórz projekt, aby przeszukać jego pliki.",
   "6717e2e8af697d48": "Anulowano dekodowanie obrazu.",
@@ -17050,6 +17148,9 @@
       "v": "v"
     }
   ],
+  "eb3b60e829794cc0": "Rysuje części projektu na mapie. Musi to być agent programistyczny. Mocniejszy model lub większy wysiłek znajduje wyraźniejsze części, ale trwa dłużej. Dopóki nie wybierzesz modelu, używany jest model przewodnika przeglądu.",
+  "7e2982087acfb005": "Zresetuj model mapy kodu do domyślnego",
+  "a975bfe1187f7a6d": "Model mapy kodu",
   "a875ca0320fde4a2": "Konto ChatGPT",
   "96e0b0d8c9ffbc58": "Przygotowywanie logowania.",
   "94906bc2c1703d86": "Konfiguracja Codex nie powiodła się. Spróbuj ponownie.",
@@ -18142,6 +18243,7 @@
   "a12ba346e38de964": "Czat: Nowy bez projektu",
   "9885c51393e9dc11": "Czat: Znajdź",
   "5e8bbccb58ddd7fe": "Czat: Zacytuj zaznaczenie",
+  "8bd88f38e16d3d75": "Mapa: Przełącz",
   "8d71d280ab32e12a": "Edytor: Otwórz ulubiony",
   "7966c09e415a4f70": "Selektor modeli: Przełącz",
   "3f1877579ffd92cf": "Selektor modeli: Poprzedni dostawca",
@@ -18244,6 +18346,9 @@
   "a8db80235fa5f820": "Przywróć domyślną liczbę przechowywanych pominiętych uruchomień",
   "b02798098387a77e": "Przechowywane pominięte uruchomienia",
   "bb45f1f3e73b1a88": "Mieszane",
+  "d3894c9006f79e0d": "Nie zapisano modelu mapy kodu",
+  "e08a6dac2e9e40e4": "Połącz środowisko, aby wybrać jego model mapy kodu.",
+  "2f83c170e9d4b887": "Żaden agent programistyczny, który może czytać projekt, nie jest gotowy.",
   "8c876bf61f962449": "Pokazuj przewidywaną następną wiadomość w pustym composerze po turze, u dostawców, którzy to obsługują. W przeglądarce i na komputerze wpisuje ją Tab, na telefonie spacja. Każda to dodatkowe zapisane żądanie w ramach Twojego planu. Otwarte wątki mogą wymagać restartu, by uwzględnić zmianę.",
   "ab8c13ed56c1c28b": "Proponuj następny prompt",
   "bfe8496c33b2169d": "Kompaktowanie w tle",
@@ -21992,6 +22097,7 @@
   "897996e9c77ad677": "pytaj przed wątkiem historia czatu",
   "d5a157cc8a5c372f": "potwierdzenie aplikacja desktopowa wyjście bezpośrednie przytrzymaj podwójne kliknięcie naciśnij dwukrotnie",
   "2446344cc0192553": "generowane tytuły wątków kontrola wersji treść domyślny dostawca",
+  "577a557635986a53": "mapa systemy części rysuj rozumowanie wysiłek dostawca",
   "d503b7b5c884e329": "generowane tytuły wątków prompt własny styl nazewnictwo zmień nazwę wygeneruj ponownie",
   "4a586e2689f2d497": "o programie sprawdź aktualizacje pobierz zainstaluj uaktualnij wydanie",
   "44d8a71d6a8af6ff": "kanał wydań stable najnowszy nightly przedpremierowy",
@@ -22285,6 +22391,9 @@
   "ec7b0cdfbad3781b": "Ostatnie wyszukiwania",
   "864ca44018ff0359": "Wyczyść historię wyszukiwania",
   "fb3e47fd490abb12": "Wyczyść wyszukiwanie wątków",
+  "9bfe58450a1adcec": ["Mapa bieżącego projektu: Shift+klik (", ["shortcut"], ")"],
+  "ba815ad19d6af106": "Mapa bieżącego projektu: Shift+klik",
+  "5570607e3f28c576": ["Otwórz mapę (", ["shortcut"], ")"],
   "dc86c8aff6df73a3": ["Nowy wątek w bieżącym projekcie: Shift+klik (", ["shortcut"], ")"],
   "632c589328065f7f": "Nowy wątek w bieżącym projekcie: Shift+klik",
   "0470729a34dd357e": [
@@ -22336,6 +22445,7 @@
     ]
   ],
   "5d951bbad16901a1": "Przypięty",
+  "c39f9be646172e45": ["Mapa projektu ", ["project"]],
   "c44f94c59e5d5430": [
     [
       "count",
@@ -23268,7 +23378,82 @@
   "d94eb9ab3201b641": "Usuń",
   "84c900d1ae72adc6": "Zapisz",
   "5912d817be03247a": "Plik zmienił się na dysku podczas edycji. Zapisanie nadpisze tę zmianę.",
+  "abb099df3eedf44e": "Plik zmienił się podczas edycji.",
   "0b1e6f5608826387": "Wczytaj plik i porzuć moje zmiany",
+  "3424ba49ee64b422": "Pokaż nową wersję",
+  "3d7bbc303ccd2dd1": "Więcej działań",
+  "f7ec6d0348b23b07": "O tej części",
+  "0c8339acd70b6566": "Nazwa nowej części",
+  "98e601b166c9117c": "Nazwa, np. „Licznik ponowień”",
+  "ed7835698bc03743": "Co robi nowa część",
+  "62a84e8033ad7039": "Co ma robić?",
+  "b149fb469599d6d0": "Wyczyść zaznaczenie",
+  "d73294ea3a03e319": ["Zachowaj połączenie z: ", ["name"]],
+  "e7fcedd76fd14854": ["Rozłącz: ", ["name"]],
+  "21237eb6b59ebd67": "Zachowaj",
+  "1a629af82674afd4": "Usuń z czatu",
+  "24eb3c2aab07a035": "Edytuj kod",
+  "f990d0f34a47a46c": "O tym połączeniu",
+  "ca23a46cb63acf0b": "Nowe połączenie",
+  "4b600395ccdec9fc": "Połączenie",
+  "ef5dc09386d28d50": "Co pierwsza część robi z drugą",
+  "e364f09e66dfae36": "co robi? Np. „zapisuje zamówienia w”",
+  "91a945a606d9381d": "Używane przez",
+  "2228715197fcacc8": "Używa",
+  "56b56d82dc03c142": ["Przeniesione z: ", { "i": 1, "v": "v" }],
+  "b766cc53e7022a84": "Przenieś z powrotem",
+  "639bf42653188fb4": "używa kodu z",
+  "ccb07ce7c9d692a3": "Przeciągnij dowolny koniec strzałki, aby połączyć coś innego.",
+  "99e5e340331d9ac6": "nową część",
+  "131a7c36fca431ac": "Naszkicowane zmiany",
+  "999f23e3d03f1bde": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " zmiana"],
+        "few": [["count"], " zmiany"],
+        "many": [["count"], " zmian"],
+        "other": [["count"], " zmiany"]
+      }
+    ]
+  ],
+  "0dbb874b814cd165": "Cofnij tę zmianę",
+  "a9be96b92db07022": ["Dodaj ", { "i": 1, "v": "v" }, " do: ", { "i": 2, "v": "v" }],
+  "db39824d700fd3a6": ["Usuń: ", { "i": 1, "v": "v" }],
+  "4cbcddc49f85e559": ["Połącz: ", { "i": 1, "v": "v" }, " z: ", { "i": 2, "v": "v" }],
+  "aac61e902b99f6d7": ["Rozłącz: ", { "i": 1, "v": "v" }, " od: ", { "i": 2, "v": "v" }],
+  "f2c143decd3b8256": ["Przenieś: ", { "i": 1, "v": "v" }, " do: ", { "i": 2, "v": "v" }],
+  "eb694aadf927a79b": "Wprowadzanie zmian…",
+  "1332c43cf4e40202": "Zbuduj",
+  "96cfe8123469e881": "Szkicuj dalej",
+  "1d746564983ce07b": "Znajdź część lub plik",
+  "3ea37df9df7f85aa": "Brak wyników.",
+  "ef739f0494c3851b": ["Otwórz wątek ", ["title"]],
+  "d27f3a22c934c8ef": ["Otwórz wątek ", ["title"], ", ", ["status"]],
+  "7de6cc7b1fe0d9e6": "Threads",
+  "f670736b6d8dd940": "Funkcja",
+  "42df709bd5881ac2": "Klasa",
+  "1a88ea9f3d982bd9": "Typ",
+  "2ad9e3b032e166bc": "Wartość",
+  "54726093bbf8ce0d": "Sekcja",
+  "36db4ac7f1d8220a": "Importy",
+  "814d0b900e86a36b": "Kod",
+  "bc6628c4abea11aa": "Ekran",
+  "7300fa31357c503d": "Logika",
+  "2319d63afec68cf4": "Dane",
+  "390e17e7423c267f": "Usługa zewnętrzna",
+  "7315f751d5f33efa": "Wsparcie",
+  "c3c946a5a96349f3": "Aplikacja",
+  "20184c67b0e6af16": "Część",
+  "98b28d934fd1a647": "Folder",
+  "191d679d77d4fa30": "Plik",
+  "aaab93201e660a1f": "Element",
+  "d690e32cede84ae0": "Nowa część",
+  "baf4c884755d73b4": "Grupa",
+  "2cccc78d64e523e8": "Cała reszta",
+  "b8a0c02f35d8ca60": "Testy",
+  "b56e949bc128a6d5": "Ukryte foldery",
   "f47b4c06aeb77c1c": "Wczytywanie plików workflowów…",
   "c7e4523200298174": [
     "Każdy plik w",

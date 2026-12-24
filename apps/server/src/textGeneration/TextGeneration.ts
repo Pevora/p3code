@@ -47,7 +47,14 @@ type TextGenerationOp =
   | "generateBranchName"
   | "generateThreadTitle"
   | "generateReviewGuide"
+  | "generateCodebaseMap"
+  | "generateMessageTarget"
   | "generateTranscriptionPostProcessing";
+
+const INVESTIGATING_OPS: ReadonlySet<TextGenerationOp> = new Set([
+  "generateReviewGuide",
+  "generateCodebaseMap",
+]);
 
 const resolveInstance = (
   registry: ProviderInstanceRegistry.ProviderInstanceRegistry["Service"],
@@ -85,7 +92,7 @@ export const make = Effect.gen(function* () {
   ) {
     const textGenerator = yield* textGenerators.runner(selection.instanceId);
     const rejectedId = selection.instanceId;
-    if (textGenerator !== undefined && operation !== "generateReviewGuide") {
+    if (textGenerator !== undefined && !INVESTIGATING_OPS.has(operation)) {
       return yield* invoke(
         TextGenerationOperations.fromRunner("TextGenerator", textGenerator),
         selection,
@@ -100,9 +107,9 @@ export const make = Effect.gen(function* () {
     const now = DateTime.toEpochMillis(yield* DateTime.now);
     const selected = snapshots.find((provider) => provider.instanceId === selection.instanceId);
     const selectedDisabled = selected?.enabled === false;
-    // A review guide reaches a text generator or non-investigating agent only through a fallback.
+    // An investigation reaches a text generator or non-investigating agent only through a fallback.
     const cannotInvestigate =
-      operation === "generateReviewGuide" &&
+      INVESTIGATING_OPS.has(operation) &&
       (textGenerator !== undefined ||
         (selected !== undefined && !investigates(selected.instanceId)));
     // Only a failed probe counts: a pending one is also not installed yet.
@@ -143,7 +150,7 @@ export const make = Effect.gen(function* () {
               isProviderTextGenerationCapable(provider) &&
               provider.models.find((candidate) => candidate.slug === model)
                 ?.supportsTextGeneration !== false &&
-              (operation !== "generateReviewGuide" || investigates(instanceId)) &&
+              (!INVESTIGATING_OPS.has(operation) || investigates(instanceId)) &&
               !exhaustedUsageWindow(provider, now, model)
             );
           },
@@ -155,8 +162,11 @@ export const make = Effect.gen(function* () {
     if (cannotInvestigate && selection.instanceId === rejectedId) {
       return yield* new TextGenerationError({
         operation,
-        detail:
-          "Review guides need a coding agent that can read the checkout. None is ready. Pick Codex or Claude as the review guide model in Settings → Source control & issues.",
+        detail: `This needs a coding agent that can read the checkout. None is ready. Pick Codex or Claude as the ${
+          operation === "generateCodebaseMap"
+            ? "codebase map model in Settings → Threads"
+            : "review guide model in Settings → Source control & issues"
+        }.`,
       });
     }
     if (selectedDisabled && selection.instanceId === selected.instanceId) {
@@ -204,6 +214,22 @@ export const make = Effect.gen(function* () {
         input.modelSelection,
         input.projectId,
         (service, modelSelection) => service.generateReviewGuide({ ...input, modelSelection }),
+      );
+    }),
+    generateCodebaseMap: Effect.fn("TextGeneration.generateCodebaseMap")(function (input) {
+      return generate(
+        "generateCodebaseMap",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateCodebaseMap({ ...input, modelSelection }),
+      );
+    }),
+    generateMessageTarget: Effect.fn("TextGeneration.generateMessageTarget")(function (input) {
+      return generate(
+        "generateMessageTarget",
+        input.modelSelection,
+        input.projectId,
+        (service, modelSelection) => service.generateMessageTarget({ ...input, modelSelection }),
       );
     }),
     generateTranscriptionPostProcessing: Effect.fn(

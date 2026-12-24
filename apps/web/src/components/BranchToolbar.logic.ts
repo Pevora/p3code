@@ -87,7 +87,7 @@ export function offersWorkspaceModes(input: {
 }
 
 export function shouldShowComposerContextStrip(input: {
-  isDraftHeroState: boolean;
+  isUnsentDraft: boolean;
   persistInActiveThreads: boolean;
   hasActiveProject: boolean;
   isGitRepo: boolean;
@@ -96,7 +96,7 @@ export function shouldShowComposerContextStrip(input: {
   // A new thread always shows the strip, since it names the permissions the first send uses.
   return (
     input.hasActiveProject &&
-    (input.isDraftHeroState ||
+    (input.isUnsentDraft ||
       (input.persistInActiveThreads && (input.isGitRepo || input.showEnvironmentIndicator)))
   );
 }

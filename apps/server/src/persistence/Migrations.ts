@@ -502,6 +502,8 @@ const migrationEntries = [
     () => import("./Migrations/172_PullRequestWatchCandidateIndex.ts"),
   ],
   [173, "RemoteResultIndex", () => import("./Migrations/173_RemoteResultIndex.ts")],
+  [174, "CodebaseMapOutlines", () => import("./Migrations/174_CodebaseMapOutlines.ts")],
+  [175, "CodebaseMapThreads", () => import("./Migrations/175_CodebaseMapThreads.ts")],
 ] as const;
 
 export const migrationManifest = migrationEntries.map(([id, name]) => [id, name] as const);

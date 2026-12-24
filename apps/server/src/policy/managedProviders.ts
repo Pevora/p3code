@@ -418,6 +418,9 @@ export function makeManagedProviders(
       reviewGuideModelSelection: allowedSelection(settings, settings.reviewGuideModelSelection)
         ? settings.reviewGuideModelSelection
         : null,
+      codebaseMapModelSelection: allowedSelection(settings, settings.codebaseMapModelSelection)
+        ? settings.codebaseMapModelSelection
+        : null,
       speechPostProcessingModelSelection: allowedSelection(
         settings,
         settings.speechPostProcessingModelSelection,

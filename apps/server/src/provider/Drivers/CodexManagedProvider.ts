@@ -390,6 +390,10 @@ export const makeManagedCodexProvider = Effect.fn("makeManagedCodexProvider")(fu
       protect("generateThreadTitle", nativeGeneration.generateThreadTitle(value)),
     generateReviewGuide: (value) =>
       protect("generateReviewGuide", nativeGeneration.generateReviewGuide(value)),
+    generateCodebaseMap: (value) =>
+      protect("generateCodebaseMap", nativeGeneration.generateCodebaseMap(value)),
+    generateMessageTarget: (value) =>
+      protect("generateMessageTarget", nativeGeneration.generateMessageTarget(value)),
     generateTranscriptionPostProcessing: (value) =>
       protect(
         "generateTranscriptionPostProcessing",

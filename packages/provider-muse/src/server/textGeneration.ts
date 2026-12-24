@@ -31,6 +31,8 @@ import {
 } from "@t3tools/provider-core/server/textGenerationOperations";
 import {
   buildBranchNamePrompt,
+  buildMessageTargetPrompt,
+  messageTarget,
   buildCommitMessagePrompt,
   buildPrContentPrompt,
   buildThreadTitlePrompt,
@@ -397,12 +399,26 @@ export const makeMuseTextGeneration = Effect.fn("makeMuseTextGeneration")(functi
     });
   const generateReviewGuide: ProviderTextGeneration["generateReviewGuide"] = () =>
     Effect.fail(investigationUnsupported("generateReviewGuide", "Muse Code"));
+  const generateCodebaseMap: ProviderTextGeneration["generateCodebaseMap"] = () =>
+    Effect.fail(investigationUnsupported("generateCodebaseMap", "Muse Code"));
+  const generateMessageTarget: ProviderTextGeneration["generateMessageTarget"] = Effect.fn(
+    "MuseTextGeneration.generateMessageTarget",
+  )(function* (input) {
+    const generated = yield* runMuseJson({
+      operation: "generateMessageTarget",
+      ...buildMessageTargetPrompt(input),
+      modelSelection: input.modelSelection,
+    });
+    return messageTarget(generated.thread, input.threads);
+  });
   return {
     generateCommitMessage,
     generatePrContent,
     generateBranchName,
     generateThreadTitle,
     generateReviewGuide,
+    generateCodebaseMap,
+    generateMessageTarget,
     generateTranscriptionPostProcessing,
   } satisfies ProviderTextGeneration;
 });

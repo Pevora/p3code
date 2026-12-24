@@ -6214,10 +6214,12 @@
   "5480cdeb9795f7a1": "No connected environment can add a project",
   "abd95723403df0ca": ["New thread in ", ["project"]],
   "7ad1ff3a368cfe88": "New thread in...",
+  "2ed78d2af8062498": "Open map of...",
   "571ffaa4bc0b1432": "New thread without a project",
   "9a9813c9ac981d18": "Triage an issue",
   "eed6e484b6d1ae83": "An agent investigates a P3 Code problem and helps file an issue",
   "f6386ab1adfc0f0a": "Find in current thread",
+  "90813cec53a9d014": "Switch between chat and map",
   "0a11016604287688": "Find on page in browser",
   "1e4799a24780496c": "Copy prompt link",
   "e7c030ee935e6eff": "Copy prompt link with repo and model",
@@ -7360,6 +7362,7 @@
   "b80b9f86f2172c46": "All projects",
   "7f1ecb85ce32596b": "Failed to copy branch",
   "373e4ba119612e4e": "Failed to copy thread ID",
+  "cc220d8ceaadc4a3": "Open map",
   "98fc8937fe327596": "Thread title cannot be empty",
   "44d341907571bd4f": "Failed to rename thread",
   "19180f7cff28da58": "Failed to settle thread",
@@ -7962,6 +7965,7 @@
   "24c98c5086b8e76e": "Select none",
   "bbc5a6605d82655d": [["status"], ": ", ["title"]],
   "d5fee41d56b41893": "File excerpt",
+  "1d7910cf0408b593": "Part of the map",
   "ebabfd5ade14ab44": "Review comment",
   "46514921584caa25": [
     [
@@ -8470,6 +8474,7 @@
   "f6297a96d28466a3": ["L", ["start"], " to L", ["end"]],
   "a1578428b5f6df44": "File comment",
   "3abbdc3094b1008f": "Review guide",
+  "119bfc9e85d4ecb0": "From the map",
   "ceaff808ba0d18b9": ["PR #", ["number"], " review"],
   "872ff6a35b52bd14": [["start"], " to ", ["end"]],
   "86fc25cb12d6d443": [
@@ -8972,6 +8977,9 @@
   "5ccdfad88d67abce": "Thread breadcrumb",
   "e250dd3ecc9f364a": ["Open parent thread: ", ["title"]],
   "8db02b98d4297404": ["Thread actions for ", ["title"]],
+  "ed0e83be5c4c238b": "Show",
+  "12b50d546c3ed17b": "See and change the whole codebase",
+  "fc859022a0ab5996": ["See and change the whole codebase (", ["shortcut"], ")"],
   "6776c8c65bce6d94": [
     "New thread in ",
     {
@@ -8979,6 +8987,7 @@
       "v": "v"
     }
   ],
+  "51a55c0a8636a0f2": "Map",
   "618698958b0620de": [
     "Started by an agent on ",
     {
@@ -8987,6 +8996,8 @@
     },
     " through a linked environment."
   ],
+  "022cf3a5479532dc": "Chat",
+  "63d121151b4044ee": "Map",
   "01b498bc46bc79d1": ["Preview ", ["name"]],
   "8efcc803cb1c777c": "Preview image",
   "83d23a73a0803165": "Audio unavailable",
@@ -11052,6 +11063,7 @@
       }
     ]
   ],
+  "97a986d7d7d1a926": ["Sent to “", ["title"], "”"],
   "ef55c7c0c9d77ed5": [
     [
       "count",
@@ -11138,12 +11150,111 @@
   "fdf333d770d205eb": "Failed to fork this response.",
   "9c6f5ea8d239c0b5": "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
   "073385b60f0e5c2c": "Usage limits are unavailable for this provider",
+  "3a00138c912b7628": "Could not draw the systems",
+  "be60331bb28ef2a7": "New part",
+  "55268706ff6b58e3": "Say what the new part is first",
+  "fef0824b7f0f7f73": "Sketch discarded",
+  "47a482fa8592f06b": "Levels",
+  "4bb5ac22e02b71b3": "Show the whole app",
+  "8bdfc9a8c9018f67": "Draw the systems again",
+  "d0d3ede268bd8ea8": "The map could not be drawn",
+  "76a105f128dc3ce5": "Nothing to map yet",
+  "da6510cd7fcfa04d": "Ask for something below. The map fills in as files are added.",
+  "f1976ee758d2131d": "Drawing the map…",
+  "4b28312b6c10d61b": "Drawing the systems…",
+  "b19b450e68bbfd64": "See what your app is made of",
+  "546d337220e6f302": "An agent is reading the project. This can take a few minutes, and you can leave meanwhile.",
+  "9801db5414c54d33": "The systems of this project have not been drawn yet, and you do not have permission to start that here.",
+  "4fdf81d6f75ad69d": "An agent reads the project and draws its working parts and how they connect, from whole systems down to things like a retry timer. Then you can add, remove and reconnect them here.",
+  "36c7693a5914b2a8": "Draw the systems",
+  "8038e15e523aad83": "Runs outside this project, so there is nothing further inside.",
+  "63a229194d87f1f0": "Nothing inside yet.",
+  "69d4680bc3179df1": "This file has no text to show here.",
   "3f8d665962f5a2a4": "Not added",
   "2972f2817ea47c52": "Connecting…",
   "26f1c8878ff5e122": "Adding…",
   "b7839c9072cf0aa7": "Add route",
   "087be4f220cd9c0d": "Enabling…",
   "fb4516dffeebe159": "Done",
+  "d975ed8a8332723d": "Add",
+  "ac446308e609d822": "Edit",
+  "3cde84329b3201cc": [
+    "Click the part that ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " should use"
+  ],
+  "6d8b2862dd3f5304": "Updating the map…",
+  "b9a2b5482ec4a9bf": "Codebase map",
+  "bbb3c05b6f168bab": "Let go on a box to connect it",
+  "b5bbf9135807bc88": [
+    "Move into ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "28612f1d8d180216": [
+    "New part in ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "2019a2d3476a23e3": [
+    "Connect to ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "96d0a9d0e6ec43e4": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " line"],
+        "other": [["count"], " lines"]
+      }
+    ]
+  ],
+  "7d04b60f57cfa3bf": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " part"],
+        "other": [["count"], " parts"]
+      }
+    ]
+  ],
+  "42725710910c4549": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " planned"],
+        "other": [["count"], " planned"]
+      }
+    ]
+  ],
+  "1eb052c92b09c5bc": "Changed",
+  "fbbe7bcdb2d3a858": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " changed"],
+        "other": [["count"], " changed"]
+      }
+    ]
+  ],
+  "53d2ecba7ca68eab": "New",
+  "4c4bfc8c5c06d3ea": "Remove",
+  "0e591f7298fc2976": "Moved",
+  "a328e7b7cdede3c4": "In chat",
   "923433741e1c10a2": "Connected",
   "54749e4dbf685fcb": "Reconnecting…",
   "98d972592024c01a": "Could not open the link",
@@ -11783,6 +11894,10 @@
   "bfba63059dc42ac4": "No files found.",
   "5ff3b8e8a94eeef4": "Back",
   "21737fd15a710fa9": "Open file",
+  "77072daba50cc6d2": "Show smaller parts",
+  "b785e84aa560d40c": "Add a part",
+  "4754725fab1010d7": "Connect to…",
+  "795f6b613f378165": "Remove",
   "25a3381da355603a": "Search files…",
   "12e0b17270235916": "Open a project to search its files.",
   "6717e2e8af697d48": "Image decoding cancelled.",
@@ -15466,6 +15581,9 @@
       "v": "v"
     }
   ],
+  "eb3b60e829794cc0": "Draws a project's parts on the map. Must be a coding agent. A stronger model or more effort finds clearer parts, but takes longer. Uses the review guide model until you choose one.",
+  "7e2982087acfb005": "Reset codebase map model to default",
+  "a975bfe1187f7a6d": "Codebase map model",
   "a875ca0320fde4a2": "ChatGPT account",
   "96e0b0d8c9ffbc58": "Preparing sign-in.",
   "94906bc2c1703d86": "Codex setup failed. Try again.",
@@ -16512,6 +16630,7 @@
   "a12ba346e38de964": "Chat: New Without Project",
   "9885c51393e9dc11": "Chat: Find",
   "5e8bbccb58ddd7fe": "Chat: Cite Selection",
+  "8bd88f38e16d3d75": "Map: Toggle",
   "8d71d280ab32e12a": "Editor: Open Favorite",
   "7966c09e415a4f70": "Model Picker: Toggle",
   "3f1877579ffd92cf": "Model Picker: Previous Provider",
@@ -16614,6 +16733,9 @@
   "a8db80235fa5f820": "Reset skipped runs kept to default",
   "b02798098387a77e": "Skipped runs kept",
   "bb45f1f3e73b1a88": "Mixed",
+  "d3894c9006f79e0d": "Codebase map model not saved",
+  "e08a6dac2e9e40e4": "Connect an environment to choose its codebase map model.",
+  "2f83c170e9d4b887": "No coding agent that can read a project is ready.",
   "8c876bf61f962449": "Show a predicted next message in the empty composer after a turn, for providers that support it. Tab uses it on web and desktop, Space on mobile. Each is an extra cached request on your plan. Open threads may need a restart to pick up a change.",
   "ab8c13ed56c1c28b": "Suggest next prompt",
   "bfe8496c33b2169d": "Background compaction",
@@ -20219,6 +20341,7 @@
   "897996e9c77ad677": "ask before thread chat history",
   "d5a157cc8a5c372f": "confirmation desktop app exit direct hold double click press twice",
   "2446344cc0192553": "generated thread titles source control content default provider",
+  "577a557635986a53": "map systems parts draw reasoning effort provider",
   "d503b7b5c884e329": "generated thread titles prompt custom style naming rename regenerate",
   "4a586e2689f2d497": "about check for updates download install upgrade release",
   "44d8a71d6a8af6ff": "release channel stable latest nightly prerelease",
@@ -20441,6 +20564,9 @@
   "ec7b0cdfbad3781b": "Recent searches",
   "864ca44018ff0359": "Clear search history",
   "fb3e47fd490abb12": "Clear thread search",
+  "9bfe58450a1adcec": ["Map of current project: Shift+click (", ["shortcut"], ")"],
+  "ba815ad19d6af106": "Map of current project: Shift+click",
+  "5570607e3f28c576": ["Open map (", ["shortcut"], ")"],
   "dc86c8aff6df73a3": ["New thread in current project: Shift+click (", ["shortcut"], ")"],
   "632c589328065f7f": "New thread in current project: Shift+click",
   "0470729a34dd357e": [
@@ -20488,6 +20614,7 @@
     ]
   ],
   "5d951bbad16901a1": "Pinned",
+  "c39f9be646172e45": ["Map of ", ["project"]],
   "c44f94c59e5d5430": [
     [
       "count",
@@ -21332,7 +21459,136 @@
   "d94eb9ab3201b641": "Delete",
   "84c900d1ae72adc6": "Save",
   "5912d817be03247a": "The file changed on disk while you were editing. Saving replaces that change.",
+  "abb099df3eedf44e": "The file changed while you were editing it.",
   "0b1e6f5608826387": "Load the file and drop my changes",
+  "3424ba49ee64b422": "Show the new version",
+  "3d7bbc303ccd2dd1": "More actions",
+  "f7ec6d0348b23b07": "About this part",
+  "0c8339acd70b6566": "Name of the new part",
+  "98e601b166c9117c": "Name, like “Retry timer”",
+  "ed7835698bc03743": "What the new part does",
+  "62a84e8033ad7039": "What should it do?",
+  "b149fb469599d6d0": "Clear selection",
+  "d73294ea3a03e319": ["Keep connection to ", ["name"]],
+  "e7fcedd76fd14854": ["Disconnect ", ["name"]],
+  "21237eb6b59ebd67": "Keep it",
+  "1a629af82674afd4": "Remove from chat",
+  "24eb3c2aab07a035": "Edit code",
+  "f990d0f34a47a46c": "About this connection",
+  "ca23a46cb63acf0b": "New connection",
+  "4b600395ccdec9fc": "Connection",
+  "ef5dc09386d28d50": "What the first part does with the second",
+  "e364f09e66dfae36": "does what? Like “saves orders in”",
+  "91a945a606d9381d": "Used by",
+  "2228715197fcacc8": "Uses",
+  "56b56d82dc03c142": [
+    "Moved from ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "b766cc53e7022a84": "Move back",
+  "639bf42653188fb4": "uses code from",
+  "ccb07ce7c9d692a3": "Drag either end of the arrow to connect something else.",
+  "99e5e340331d9ac6": "a new part",
+  "131a7c36fca431ac": "Sketched changes",
+  "999f23e3d03f1bde": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " change"],
+        "other": [["count"], " changes"]
+      }
+    ]
+  ],
+  "0dbb874b814cd165": "Take this change back",
+  "a9be96b92db07022": [
+    "Add ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "db39824d700fd3a6": [
+    "Remove ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
+  "4cbcddc49f85e559": [
+    "Connect ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "aac61e902b99f6d7": [
+    "Disconnect ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " from ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "f2c143decd3b8256": [
+    "Move ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " to ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
+  "eb694aadf927a79b": "Building your changes…",
+  "1332c43cf4e40202": "Build",
+  "96cfe8123469e881": "Keep sketching",
+  "1d746564983ce07b": "Find a part or file",
+  "3ea37df9df7f85aa": "Nothing matches.",
+  "ef739f0494c3851b": ["Open thread ", ["title"]],
+  "d27f3a22c934c8ef": ["Open thread ", ["title"], ", ", ["status"]],
+  "7de6cc7b1fe0d9e6": "Threads",
+  "f670736b6d8dd940": "Function",
+  "42df709bd5881ac2": "Class",
+  "1a88ea9f3d982bd9": "Type",
+  "2ad9e3b032e166bc": "Value",
+  "54726093bbf8ce0d": "Section",
+  "36db4ac7f1d8220a": "Imports",
+  "814d0b900e86a36b": "Code",
+  "bc6628c4abea11aa": "Screen",
+  "7300fa31357c503d": "Logic",
+  "2319d63afec68cf4": "Data",
+  "390e17e7423c267f": "Outside service",
+  "7315f751d5f33efa": "Support",
+  "c3c946a5a96349f3": "App",
+  "20184c67b0e6af16": "Part",
+  "98b28d934fd1a647": "Folder",
+  "191d679d77d4fa30": "File",
+  "aaab93201e660a1f": "Piece",
+  "d690e32cede84ae0": "New part",
+  "baf4c884755d73b4": "Group",
+  "2cccc78d64e523e8": "Everything else",
+  "b8a0c02f35d8ca60": "Tests",
+  "b56e949bc128a6d5": "Hidden folders",
   "f47b4c06aeb77c1c": "Loading the workflow files…",
   "c7e4523200298174": [
     "Every file in",

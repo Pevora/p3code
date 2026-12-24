@@ -140,7 +140,7 @@ export function resolveSourceControlWriterModelSelection(
     : settings.textGenerationModelSelection;
 }
 
-function isReviewGuideTargetUsable(
+function isInvestigationTargetUsable(
   settings: ServerSettings,
   providers: ReadonlyArray<ServerProvider> | undefined,
   instanceId: ProviderInstanceId,
@@ -152,19 +152,41 @@ function isReviewGuideTargetUsable(
   );
 }
 
+/** Text generators and non-investigating agents cannot investigate a checkout read-only. */
+function usableInvestigator(
+  selection: ModelSelection | null,
+  settings: ServerSettings,
+  providers: ReadonlyArray<ServerProvider> | undefined,
+  projectId: ProjectId | null,
+): ModelSelection | null {
+  return selection &&
+    textGeneratorForSelection(settings, selection.instanceId) === undefined &&
+    resolveProjectProviderInstanceEnabled(settings, projectId, selection.instanceId) &&
+    isInvestigationTargetUsable(settings, providers, selection.instanceId)
+    ? selection
+    : null;
+}
+
 export function resolveReviewGuideModelSelection(
   settings: ServerSettings,
   providers: ReadonlyArray<ServerProvider> | undefined,
   projectId: ProjectId | null,
 ): ModelSelection {
-  const selection = settings.reviewGuideModelSelection;
-  // Text generators and non-investigating agents cannot investigate a checkout read-only.
-  return selection &&
-    textGeneratorForSelection(settings, selection.instanceId) === undefined &&
-    resolveProjectProviderInstanceEnabled(settings, projectId, selection.instanceId) &&
-    isReviewGuideTargetUsable(settings, providers, selection.instanceId)
-    ? selection
-    : resolveSourceControlWriterModelSelection(settings, providers, projectId);
+  return (
+    usableInvestigator(settings.reviewGuideModelSelection, settings, providers, projectId) ??
+    resolveSourceControlWriterModelSelection(settings, providers, projectId)
+  );
+}
+
+export function resolveCodebaseMapModelSelection(
+  settings: ServerSettings,
+  providers: ReadonlyArray<ServerProvider> | undefined,
+  projectId: ProjectId | null,
+): ModelSelection {
+  return (
+    usableInvestigator(settings.codebaseMapModelSelection, settings, providers, projectId) ??
+    resolveReviewGuideModelSelection(settings, providers, projectId)
+  );
 }
 
 /** Transcript cleanup follows the text generation model unless its own usable model is set. */

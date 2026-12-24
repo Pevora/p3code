@@ -316,6 +316,7 @@ import * as IssueService from "./issue/IssueService.ts";
 import * as ThreadIssueService from "./orchestration-v2/ThreadIssueService.ts";
 import * as IssueTrackerConnections from "./issue/IssueTrackerConnections.ts";
 import * as PullRequestReviewGuideService from "./pullRequest/PullRequestReviewGuideService.ts";
+import * as CodebaseMap from "./codebaseMap/CodebaseMap.ts";
 import { listLinkedPullRequestThreads } from "./pullRequest/linkedThreads.ts";
 import { pullRequestSyncKey } from "./pullRequest/pullRequestSyncKey.ts";
 import * as SqlClient from "effect/sql/SqlClient";
@@ -3372,6 +3373,7 @@ const layerWsRpc = (
         const threadIssues = yield* ThreadIssueService.ThreadIssueService;
         const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
         const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
+        const codebaseMap = yield* CodebaseMap.CodebaseMap;
         const pullRequestSync = yield* PullRequestSyncReactor.PullRequestSyncReactor;
         const deviceService = yield* DeviceService.DeviceService;
         const orchestrationEngine = yield* Orchestrator.OrchestratorV2;
@@ -4410,6 +4412,12 @@ const layerWsRpc = (
             withPullRequestViewer(input, reviewGuides.get(input)),
           [WS_METHODS.pullRequestsGenerateReviewGuide]: (input) =>
             withPullRequestViewer(input, reviewGuides.generate(input)),
+          [WS_METHODS.codebaseMapRead]: (input) => codebaseMap.read(input),
+          [WS_METHODS.codebaseMapSubscribeOutline]: (input) => codebaseMap.subscribeOutline(input),
+          [WS_METHODS.codebaseMapWriteOutline]: (input) => codebaseMap.writeOutline(input),
+          [WS_METHODS.codebaseMapThreads]: (input) => codebaseMap.threads(input),
+          [WS_METHODS.codebaseMapAddThread]: (input) => codebaseMap.addThread(input),
+          [WS_METHODS.codebaseMapRouteMessage]: (input) => codebaseMap.routeMessage(input),
           [WS_METHODS.pullRequestsThreadComments]: (input) =>
             withPullRequestViewer(input, pullRequests.threadComments(input)),
           [WS_METHODS.pullRequestsDiffFileContents]: (input) =>
@@ -5147,6 +5155,7 @@ export const layer = Layer.unwrap(
     const threadIssues = yield* ThreadIssueService.ThreadIssueService;
     const issueTrackers = yield* IssueTrackerConnections.IssueTrackerConnections;
     const reviewGuides = yield* PullRequestReviewGuideService.PullRequestReviewGuideService;
+    const codebaseMap = yield* CodebaseMap.CodebaseMap;
     const peerLinks = yield* PeerLinks.PeerLinks;
     const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
     const peerThreadRelay = yield* PeerThreadRelay.PeerThreadRelay;
@@ -5197,6 +5206,7 @@ export const layer = Layer.unwrap(
                   reviewGuides,
                 ),
               ),
+              Layer.provide(Layer.succeed(CodebaseMap.CodebaseMap, codebaseMap)),
               Layer.provide(Layer.succeed(PeerLinks.PeerLinks, peerLinks)),
               Layer.provide(Layer.succeed(PeerLinkRequests.PeerLinkRequests, peerLinkRequests)),
               Layer.provide(Layer.succeed(PeerThreadRelay.PeerThreadRelay, peerThreadRelay)),
