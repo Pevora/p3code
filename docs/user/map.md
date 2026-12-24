@@ -10,7 +10,7 @@ From a thread, choose **Map** in its header, press `mod+alt+m`, or run **Switch 
 
 The first time, click **Draw the systems**. An agent reads the project and draws its parts. This can take a few minutes and uses your subscription like any other agent run. The result is saved for the project on its environment, so you only do this once per project. From then on, threads [keep it up to date](#how-the-map-stays-up-to-date).
 
-The agent first draws the whole project, then goes back for code it left out and divides parts that hold too much, so a larger project takes several runs.
+The agent first draws the whole project, then goes back for code it left out and divides parts that hold too much. After that it writes down how each part works. A larger project takes many runs. You can look around as soon as the parts appear, and explanations fill in as they are written.
 
 Choose the model and its reasoning effort in **Settings → Threads → Codebase map model**. A stronger model or more effort finds clearer parts but takes longer and uses more of your subscription. Until you choose one, the map uses the review guide model. It has to be a coding agent, not a [text generator](./text-generation.md).
 
@@ -25,6 +25,18 @@ Choose the model and its reasoning effort in **Settings → Threads → Codebase
 Each box says what it does. Click one to see what it uses and what uses it. This shows in the thread details card, below the project's actions, branch, and changes. With the card closed, only the selected part shows. Click an arrow to see what the connection is for. If a part holds a lot of code but nothing smaller to look at, choose **Show smaller parts** (it can be in the **More actions** menu) to have an agent split it up.
 
 Files that belong to no part are under **Everything else**. Boxes with uncommitted changes are marked.
+
+## Read how a part works
+
+Open a part that has no smaller parts inside to read how it works, step by step. Steps quote the few lines of code that matter most. Click the file name above a quote to open the file at that line beside the map. For a part that has smaller parts inside, the explanation is in the thread details card.
+
+Click **Show code** in the part's title to see all of its code on the map, and **How it works** or `Escape` to go back to the explanation.
+
+While you read, scrolling moves through the text. Pinch or press `Escape` to zoom out.
+
+In a map drawn before explanations were added, open any part and click **Explain how it works**. An agent then explains every part that has no explanation yet, starting with that one.
+
+An agent writes the explanations, so check the code before you rely on a detail.
 
 ## Ask for something
 
@@ -58,13 +70,13 @@ Each project has one sketch, stored on the device you made it on.
 
 ## Edit code yourself
 
-Zoom in to a file, function, or section and click **Edit**. Edits save on their own, as they do in [workspace files](./diffs.md#workspace-files). While you edit, the map stays put and scrolling moves through the code. Until then, scrolling over code moves the map. Click **Done**, click outside the code, or zoom out to save and move around the map again.
+Open a part, click **Show code**, then zoom in to a file, function, or section and click **Edit**. Edits save on their own, as they do in [workspace files](./diffs.md#workspace-files). While you edit, the map stays put and scrolling moves through the code. Until then, scrolling over code moves the map. Click **Done**, click outside the code, or zoom out to save and move around the map again.
 
 ## How the map stays up to date
 
-When an agent finishes a turn that changed files, in any thread of the project, the map takes in what it changed: new parts and connections appear, and the ones it removed go away. The rest of the map stays as it is. This also happens while the map is closed, and when you rewind a thread and its files.
+When an agent finishes a turn that changed files, in any thread of the project, the map takes in what it changed: new parts and connections appear, and the ones it removed go away. Explanations that no longer match the code are rewritten. The rest of the map stays as it is. This also happens while the map is closed, and when you rewind a thread and its files.
 
-Each update is a short agent run with the **Codebase map model**, so it uses your subscription. Threads that finish close together share a run. A project whose map was never drawn is left alone.
+Each update is a short agent run with the **Codebase map model**, plus more runs if explanations have to be written, so it uses your subscription. Threads that finish close together share a run. A project whose map was never drawn is left alone.
 
 New parts from a thread in its own worktree show up once its files are in the project's folder.
 

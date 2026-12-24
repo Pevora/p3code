@@ -3,6 +3,7 @@ import type {
   CodebaseMapOutline,
   CodebaseMapPart,
   CodebaseMapPartKind,
+  CodebaseMapStep,
 } from "@t3tools/contracts";
 import { claimFiles } from "@t3tools/shared/codebaseMap";
 
@@ -33,6 +34,8 @@ export interface MapNode {
   /** Empty where the client names it, as for `rest` and pieces of code that declare nothing. */
   readonly name: string;
   readonly summary: string;
+  /** What happens in a part. Empty for anything else, and until an agent has explained it. */
+  readonly howItWorks: ReadonlyArray<CodebaseMapStep>;
   /** What the part around it is for. Null outside of parts, where names are those of files. */
   readonly role: CodebaseMapPartKind | null;
   readonly parent: MapNode | null;
@@ -69,6 +72,8 @@ export interface MapTree {
   readonly byId: ReadonlyMap<string, MapNode>;
 }
 
+const NOT_EXPLAINED: ReadonlyArray<CodebaseMapStep> = [];
+
 const MAX_SIBLINGS = 48;
 /** The first view shows what the project is made of, which a pile of settings files would hide. */
 const MAX_ROOT_FILES = 5;
@@ -80,6 +85,7 @@ interface Draft {
   readonly summary: string;
   readonly path: string | null;
   readonly role?: CodebaseMapPartKind;
+  readonly howItWorks?: ReadonlyArray<CodebaseMapStep>;
   readonly children: ReadonlyArray<Draft>;
 }
 
@@ -298,6 +304,7 @@ function partDrafts(
             summary: part.summary,
             path: isOneFile ? only.path : null,
             role: part.kind,
+            howItWorks: part.howItWorks,
             children: isOneFile ? [] : children,
           },
         ];
@@ -373,6 +380,7 @@ export function buildMapTree(
     const node = {
       ...draft,
       role: draft.role ?? null,
+      howItWorks: draft.howItWorks ?? NOT_EXPLAINED,
       parent,
       depth,
       firstFile,
@@ -423,6 +431,11 @@ export function buildMapTree(
 export const partIdOf = (node: MapNode) =>
   node.id.startsWith("part:") && node.code === null ? node.id.slice("part:".length) : null;
 
+/** An innermost part, which is told in words before it is shown as code. */
+export const isInnermostPart = (node: MapNode) =>
+  partIdOf(node) !== null &&
+  !node.children.some((child) => child.kind === "planned" || partIdOf(child) !== null);
+
 /** Where a node's code is, as few paths as say it. */
 export function pathsOf(node: MapNode): ReadonlyArray<string> {
   return node.path !== null ? [node.path] : node.children.flatMap(pathsOf);
@@ -442,6 +455,7 @@ export function piecesOf(file: MapNode, contents: string): ReadonlyArray<MapNode
         kind: "code",
         name: file.role === null ? piece.name : plainCodeName(piece),
         summary: piece.summary,
+        howItWorks: NOT_EXPLAINED,
         role: file.role,
         parent,
         depth: parent.depth + 1,

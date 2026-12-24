@@ -6,7 +6,7 @@ Write or run an eval when a change affects what a model sees or does: agent inst
 
 | Eval                                      | Measures                                                                                             |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [codebase-map](codebase-map/)             | Whether a drawn codebase map gives nearly all code a part and divides the big ones.                  |
+| [codebase-map](codebase-map/)             | Whether a drawn codebase map gives nearly all code a part, divides the big ones, and explains each.  |
 | [mcp-tool-use](mcp-tool-use/)             | Whether agents use T3's MCP tools correctly, including device routing and recovery, in fake threads. |
 | [message-target](message-target/)         | Whether a message sent from the map reaches the thread it follows up on, or starts a new one.        |
 | [thread-titles](thread-titles/)           | Whether generated thread titles name the right subject.                                              |

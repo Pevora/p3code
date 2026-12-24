@@ -10,10 +10,14 @@ import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
-import { describeFiles, writeDraft } from "../../apps/server/src/codebaseMap/outline.ts";
+import {
+  describeFiles,
+  writeDraft,
+  writeExplanations,
+} from "../../apps/server/src/codebaseMap/outline.ts";
 import * as ServerConfig from "../../apps/server/src/config.ts";
 import * as CodexTextGeneration from "../../apps/server/src/textGeneration/CodexTextGeneration.ts";
-import { gradeMap } from "./grade.ts";
+import { gradeExplanations, gradeMap } from "./grade.ts";
 
 const { values } = NodeUtil.parseArgs({
   options: {
@@ -81,9 +85,32 @@ await Effect.runPromise(
             },
           });
         };
-        const outline = yield* writeDraft(generate, { type: "draw" }, project);
+        const drawn = yield* writeDraft(generate, { type: "draw" }, project);
+        const outline = yield* writeExplanations(
+          generate,
+          drawn,
+          drawn.parts,
+          project,
+          () => Effect.void,
+        );
+        const contents = new Map(
+          yield* Effect.forEach(
+            new Set(
+              outline.parts.flatMap(({ howItWorks }) =>
+                howItWorks.flatMap(({ snippet }) => snippet?.path ?? []),
+              ),
+            ),
+            (file) =>
+              fs.readFileString(path.join(cwd, file)).pipe(
+                Effect.orElseSucceed(() => ""),
+                Effect.map((text) => [file, text] as const),
+              ),
+          ),
+        );
         const seconds = Math.round(((yield* Clock.currentTimeMillis) - startedAt) / 1000);
-        const grade = gradeMap(outline, files);
+        const map = gradeMap(outline, files);
+        const explanations = gradeExplanations(outline, contents);
+        const grade = { ...map, explanations, passed: map.passed && explanations.passed };
         yield* Effect.log(id, sample, { ...grade, seconds, calls: calls.join(" ") });
         return { id, source, sample, seconds, calls, ...grade, outline };
       }),

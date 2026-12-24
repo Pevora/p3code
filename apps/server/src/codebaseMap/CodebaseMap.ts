@@ -32,7 +32,10 @@ import {
   type RunId,
   type ThreadId,
 } from "@t3tools/contracts";
-import type { CodebaseMapTask } from "@t3tools/provider-core/server/textGeneration";
+import type {
+  CodebaseMapDraft,
+  CodebaseMapTask,
+} from "@t3tools/provider-core/server/textGeneration";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
@@ -57,9 +60,11 @@ import {
   describeFiles,
   filesOfPart,
   type MappedProject,
+  touchedParts,
   unownedFiles,
   withoutVendoredCopies,
   writeDraft,
+  writeExplanations,
 } from "./outline.ts";
 
 const MAX_FILES = 20_000;
@@ -305,16 +310,35 @@ const make = Effect.gen(function* () {
     );
 
   const taskFor = (
-    { partId }: CodebaseMapWriteOutlineInput,
+    { partId, explain }: CodebaseMapWriteOutlineInput,
     stored: CodebaseMapOutline | null,
     files: ReadonlyArray<string>,
   ): CodebaseMapTask | null => {
+    if (explain === true) {
+      return stored === null
+        ? null
+        : {
+            type: "explain",
+            // The one somebody is looking at comes first.
+            parts: stored.parts
+              .filter(({ howItWorks }) => howItWorks.length === 0)
+              .toSorted((left, right) => Number(right.id === partId) - Number(left.id === partId)),
+            outline: stored,
+          };
+    }
     if (partId === undefined) return { type: "draw" };
     const part = stored?.parts.find(({ id }) => id === partId);
     return stored === null || part === undefined
       ? null
       : { type: "split", part, files: filesOfPart(stored.parts, partId, files), outline: stored };
   };
+
+  /** Has those who watch the project's outline read it again before the run is over. */
+  const showProgress = (projectId: ProjectId) =>
+    SubscriptionRef.update(runs, (current) => {
+      const run = current.get(projectId);
+      return run === undefined ? current : new Map(current).set(projectId, { ...run });
+    });
 
   const carryOut = Effect.fn("CodebaseMap.carryOut")(function* (
     projectId: ProjectId,
@@ -332,20 +356,26 @@ const make = Effect.gen(function* () {
       projectId,
     );
     const listing = describeFiles(project.files);
-    const drawn = yield* writeDraft(
-      (next) =>
-        textGeneration.generateCodebaseMap({
-          ...folders,
-          projectTitle: project.title,
-          listing,
-          fileCount: project.files.length,
-          task: next,
-          modelSelection,
-          projectId,
-        }),
-      task,
-      project,
-    );
+    const generate = (next: CodebaseMapTask) =>
+      textGeneration.generateCodebaseMap({
+        ...folders,
+        projectTitle: project.title,
+        listing,
+        fileCount: project.files.length,
+        task: next,
+        modelSelection,
+        projectId,
+      });
+    const saverAt = (generatedAt: string) => (draft: CodebaseMapDraft) =>
+      outlines
+        .put(projectId, { ...draft, generatedAt, modelSelection })
+        .pipe(Effect.andThen(showProgress(projectId)));
+    if (task.type === "explain") {
+      const save = saverAt(yield* nowIso);
+      yield* writeExplanations(generate, task.outline, task.parts, project, save);
+      return;
+    }
+    const drawn = yield* writeDraft(generate, task, project);
     if (
       drawn.parts.length === 0 ||
       (task.type === "split" && !drawn.parts.some(({ parentId }) => parentId === task.part.id))
@@ -355,7 +385,27 @@ const make = Effect.gen(function* () {
         detail: "The model did not name any parts. Try again.",
       });
     }
-    yield* outlines.put(projectId, { ...drawn, generatedAt: yield* nowIso, modelSelection });
+    // What was never explained stays that way until somebody asks, as on maps from before there was any.
+    const neverExplained = new Set(
+      task.type === "draw"
+        ? []
+        : task.outline.parts.flatMap(({ id, howItWorks }) => (howItWorks.length === 0 ? [id] : [])),
+    );
+    const toExplain = drawn.parts.filter(
+      ({ id, howItWorks }) => howItWorks.length === 0 && !neverExplained.has(id),
+    );
+    // One time for all of them, since clients read the project's files again for each new one.
+    const save = saverAt(yield* nowIso);
+    yield* save(drawn);
+    if (toExplain.length === 0) return;
+    // The parts are worth having without it, and the app offers to explain what is left.
+    yield* writeExplanations(generate, drawn, toExplain, project, save).pipe(
+      Effect.catchCause((cause) =>
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.interrupt
+          : Effect.logWarning("Codebase map could not be explained", { projectId, cause }),
+      ),
+    );
   });
 
   const write = Effect.fn("CodebaseMap.write")(function* (
@@ -462,6 +512,7 @@ const make = Effect.gen(function* () {
           stored.parts,
           changedFiles.filter((path) => present.has(path)),
         ),
+        touched: touchedParts(stored.parts, changedFiles),
         outline: stored,
       },
       { cwd, projectCwd: workspaceRoot },

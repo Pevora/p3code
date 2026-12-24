@@ -33,6 +33,21 @@ export const CodebaseMapPartKind = Schema.Literals([
 ]);
 export type CodebaseMapPartKind = typeof CodebaseMapPartKind.Type;
 
+/** A few lines of code, found by their first one, since line numbers shift with every edit. */
+export const CodebaseMapSnippet = Schema.Struct({
+  path: Schema.NonEmptyString,
+  firstLine: Schema.NonEmptyString,
+  lineCount: NonNegativeInt,
+});
+export type CodebaseMapSnippet = typeof CodebaseMapSnippet.Type;
+
+export const CodebaseMapStep = Schema.Struct({
+  text: Schema.String,
+  /** The code this step is about, where some lines show it. */
+  snippet: Schema.NullOr(CodebaseMapSnippet),
+});
+export type CodebaseMapStep = typeof CodebaseMapStep.Type;
+
 export const CodebaseMapPart = Schema.Struct({
   id: TrimmedNonEmptyString,
   parentId: Schema.NullOr(TrimmedNonEmptyString),
@@ -41,6 +56,8 @@ export const CodebaseMapPart = Schema.Struct({
   /** Files, folders (which own everything under them) or `*` patterns. */
   paths: Schema.Array(Schema.NonEmptyString),
   kind: CodebaseMapPartKind.pipe(Schema.withDecodingDefault(Effect.succeed("logic" as const))),
+  /** What happens in it, in order. Empty until an agent has explained it. */
+  howItWorks: Schema.Array(CodebaseMapStep).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
 });
 export type CodebaseMapPart = typeof CodebaseMapPart.Type;
 
@@ -73,6 +90,8 @@ export const CodebaseMapWriteOutlineInput = Schema.Struct({
   cwd: TrimmedNonEmptyString,
   /** Breaks this part into smaller ones and leaves the rest of the outline alone. */
   partId: Schema.optionalKey(TrimmedNonEmptyString),
+  /** Explains every part that has no explanation, `partId` first, and changes nothing else. */
+  explain: Schema.optionalKey(Schema.Boolean),
   /**
    * Updates the outline to what this run changed instead of starting over. The server does so for
    * every run that changes files; asking says when it has, and never does it twice.

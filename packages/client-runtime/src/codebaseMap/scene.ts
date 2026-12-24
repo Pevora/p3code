@@ -1,6 +1,7 @@
 import { fitRect, type MapCamera, type MapViewport, toScreen } from "./camera.ts";
 import { layoutChildren, type MapRect, ROOT_RECT } from "./layout.ts";
 import {
+  isInnermostPart,
   linksBetweenPieces,
   linksByContainer,
   type MapLink,
@@ -13,6 +14,8 @@ import {
 export interface MapScene {
   readonly tree: MapTree;
   readonly contents: ReadonlyMap<string, string>;
+  /** The innermost part whose code shows. All others show how they work. */
+  readonly codeOf: string | null;
 }
 
 export interface MapNodeRef {
@@ -60,6 +63,23 @@ export function childrenOf(scene: MapScene, node: MapNode): ReadonlyArray<MapNod
   const nodes = [...piecesOf(node, contents), ...node.children];
   pieces.set(node, { contents, nodes });
   return nodes;
+}
+
+const NOTHING: ReadonlyArray<MapNode> = [];
+
+/** Whether opening the node shows how it works instead of what it is made of. */
+export const isToldInWords = (scene: Pick<MapScene, "codeOf">, node: MapNode) =>
+  node.id !== scene.codeOf && isInnermostPart(node);
+
+/** What opening the node brings up. The rest has its place on the map too, so it can be gone to. */
+export const shownChildrenOf = (scene: MapScene, node: MapNode): ReadonlyArray<MapNode> =>
+  isToldInWords(scene, node) ? NOTHING : childrenOf(scene, node);
+
+/** The part that has to show its code for the node to be seen. */
+export function partHiding(node: MapNode): MapNode | null {
+  let at = node.parent;
+  while (at !== null && !isInnermostPart(at)) at = at.parent;
+  return at;
 }
 
 export function linksInside(scene: MapScene, node: MapNode): ReadonlyArray<MapLink> {
@@ -115,7 +135,7 @@ const OPENS_BEFORE_FIT = 0.95;
 const READS_FROM = 0.6;
 
 export const isLeaf = (scene: MapScene, node: MapNode) =>
-  childrenOf(scene, node).length === 0 && (node.kind !== "file" || node.path !== null);
+  shownChildrenOf(scene, node).length === 0 && (node.kind !== "file" || node.path !== null);
 
 const INSIDE_SHOWS_FROM = 0.35;
 
@@ -136,8 +156,9 @@ export function visibleNodes(
   const openScale = (node: MapNode) => {
     const box = rectOf(scene, node);
     const latest = fitRect(box, viewport).scale * OPENS_BEFORE_FIT;
-    if (node.kind === "file" && !scene.contents.has(node.path ?? "")) return latest;
-    const [child] = childrenOf(scene, node);
+    const isUnread = node.kind === "file" && !scene.contents.has(node.path ?? "");
+    if (isUnread && !isToldInWords(scene, node)) return latest;
+    const [child] = shownChildrenOf(scene, node);
     const roomy = child === undefined ? 0 : SMALLEST_CARD / rectOf(scene, child).width;
     return Math.min(latest, Math.max(openWidth(viewport) / box.width, roomy));
   };
@@ -164,7 +185,7 @@ export function visibleNodes(
       fullWidth: widthWhenFit(node, node),
     });
     if (reveal === 0) return;
-    for (const child of childrenOf(scene, node)) visit(child, opacity * insideOpacity(reveal));
+    for (const child of shownChildrenOf(scene, node)) visit(child, opacity * insideOpacity(reveal));
   };
   visit(scene.tree.root, 1);
   return visible;
@@ -172,16 +193,19 @@ export function visibleNodes(
 
 /** Files on screen that are about to open, whose contents the map therefore needs. */
 export function openFiles(
-  tree: MapTree,
+  { tree, codeOf }: Pick<MapScene, "tree" | "codeOf">,
   camera: MapCamera,
   viewport: MapViewport,
   canvas: { readonly width: number; readonly height: number },
 ): ReadonlyArray<string> {
-  return visibleNodes({ tree, contents: new Map() }, camera, viewport, canvas).flatMap(
-    ({ node, rect }) =>
-      node.kind === "file" && rect.width >= openWidth(viewport) * READS_FROM && node.path !== null
-        ? [node.path]
-        : [],
+  const scene: MapScene = { tree, codeOf, contents: new Map() };
+  return visibleNodes(scene, camera, viewport, canvas).flatMap(({ node, rect }) =>
+    node.kind === "file" &&
+    !isToldInWords(scene, node) &&
+    rect.width >= openWidth(viewport) * READS_FROM &&
+    node.path !== null
+      ? [node.path]
+      : [],
   );
 }
 
@@ -194,7 +218,7 @@ export function nodeAt(
 ): MapNode {
   let node = scene.tree.root;
   for (;;) {
-    const inside = childrenOf(scene, node).find((child) => {
+    const inside = shownChildrenOf(scene, node).find((child) => {
       const rect = rectOf(scene, child);
       return (
         rect.width * camera.scale >= smallest &&

@@ -3,6 +3,7 @@ import type {
   ChatAttachment,
   CodebaseMapOutline,
   CodebaseMapPart,
+  CodebaseMapStep,
   ModelSelection,
   ProjectId,
   PullRequestReviewGuide,
@@ -147,16 +148,32 @@ export type CodebaseMapTask =
       readonly missing: ReadonlyArray<{ readonly path: string; readonly partId: string | null }>;
       readonly outline: CodebaseMapDraft;
     }
+  /** Says how each of the `parts` works. */
+  | {
+      readonly type: "explain";
+      readonly parts: ReadonlyArray<CodebaseMapPart>;
+      readonly outline: CodebaseMapDraft;
+    }
   /** Catches the outline up with a change to the code. No part owns the `unclaimed` files yet. */
   | {
       readonly type: "update";
       readonly changes: string;
+      /** Those with an explanation that the change may have made wrong. */
+      readonly touched: ReadonlyArray<CodebaseMapPart>;
       readonly unclaimed: ReadonlyArray<string>;
       readonly outline: CodebaseMapDraft;
     };
 
 /** All of a drawn map or a split part, but only the differences for the other tasks. */
-export interface CodebaseMapGenerationResult extends CodebaseMapDraft {
+export interface CodebaseMapGenerationResult extends Omit<CodebaseMapDraft, "parts"> {
+  readonly parts: ReadonlyArray<Omit<CodebaseMapPart, "howItWorks">>;
+  /** Parts whose explanation a change made wrong. */
+  readonly outdatedExplanations: ReadonlyArray<string>;
+  /** Only for `explain`. */
+  readonly explanations: ReadonlyArray<{
+    readonly id: string;
+    readonly steps: ReadonlyArray<CodebaseMapStep>;
+  }>;
   readonly removedParts: ReadonlyArray<string>;
   readonly removedConnections: ReadonlyArray<{ readonly from: string; readonly to: string }>;
 }

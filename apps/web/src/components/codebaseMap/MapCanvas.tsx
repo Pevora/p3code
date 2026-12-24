@@ -6,6 +6,7 @@ import {
   focusOf,
   isInside,
   isLeaf,
+  isToldInWords,
   linkKey,
   linksInside,
   type MapCamera,
@@ -18,6 +19,7 @@ import {
   nodeAt,
   type PlacedThreads,
   rectOf,
+  shownChildrenOf,
   type SketchedLink,
   toMap,
   insideOpacity,
@@ -242,7 +244,7 @@ export function MapCanvas({
   );
   const drawn = visible.slice(covering);
   const linksOf = ({ node, reveal }: VisibleMapNode) =>
-    reveal > 0 && node.id !== whole?.id ? linksInside(scene, node) : [];
+    reveal > 0 && node.id !== whole?.id && !isLeaf(scene, node) ? linksInside(scene, node) : [];
   const existingLinks = drawn.flatMap(linksOf);
 
   const pointIn = (event: { readonly clientX: number; readonly clientY: number }) => {
@@ -295,6 +297,11 @@ export function MapCanvas({
       editor?.scrollBy({ left: event.deltaX * unit, top: event.deltaY * unit });
       return;
     }
+    const words = isElementOfAnyWindow(event.target)
+      ? event.target.closest("[data-map-words]")?.firstElementChild
+      : null;
+    // A text at its own size scrolls like any other. Pinching still zooms out of it.
+    if (words && words.scrollHeight > words.clientHeight && !event.ctrlKey) return;
     event.preventDefault();
     const isTrackpadScroll =
       !event.ctrlKey &&
@@ -530,11 +537,11 @@ export function MapCanvas({
     if (arrow !== undefined) {
       const next =
         selected === null || !rects.has(selected.id)
-          ? childrenOf(scene, focus)[0]
+          ? shownChildrenOf(scene, focus)[0]
           : siblingToward(selected, ...arrow);
       if (next !== undefined) onSelect(next);
     } else if (event.key === "Enter") {
-      const target = selected ?? childrenOf(scene, focus)[0];
+      const target = selected ?? shownChildrenOf(scene, focus)[0];
       if (connecting !== null) {
         if (selected !== null) onConnect(connecting, selected);
       } else if (target !== undefined) onEnter(target);
@@ -595,7 +602,7 @@ export function MapCanvas({
     const mark = marks.get(node.id);
     // An open box leaves the threads about its insides to the boxes in it.
     const [thread, ...otherThreads] =
-      (detail === "open" ? threads.at : threads.within).get(node.id) ?? [];
+      (detail === "open" && !leaf ? threads.at : threads.within).get(node.id) ?? [];
     const showsFacts = detail === "open" || layout.height >= ROOM_FOR_FACTS;
     const isPlanned = node.kind === "planned" || mark?.move != null;
     const isRemoval = isRemoved(node);
@@ -680,6 +687,7 @@ export function MapCanvas({
               fullWidth={fullLayoutWidth}
               opening={reveal > 0}
               open={reveal === 1}
+              isTold={leaf && isToldInWords(scene, node)}
               contents={scene.contents.get(node.path ?? "")}
             />
             {detail === "open" ? (

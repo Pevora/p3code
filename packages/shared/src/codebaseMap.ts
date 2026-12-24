@@ -1,4 +1,4 @@
-import type { CodebaseMapPart } from "@t3tools/contracts";
+import type { CodebaseMapPart, CodebaseMapSnippet } from "@t3tools/contracts";
 
 const MAP_SECTION_PREFIX = "map:";
 
@@ -34,6 +34,19 @@ export function pathMatcher(files: ReadonlyArray<string>): (path: string) => boo
     const pattern = patternOf(path);
     return files.some((file) => pattern.test(file));
   };
+}
+
+/** Where a snippet is in its file now, counted from 0. Null once the code has moved on. */
+export function locateSnippet(
+  contents: string,
+  { firstLine, lineCount }: CodebaseMapSnippet,
+): { readonly start: number; readonly end: number } | null {
+  const wanted = firstLine.trim();
+  if (wanted === "") return null;
+  const lines = contents.split("\n");
+  const exact = lines.findIndex((line) => line.trim() === wanted);
+  const start = exact === -1 ? lines.findIndex((line) => line.includes(wanted)) : exact;
+  return start === -1 ? null : { start, end: Math.min(lines.length, start + lineCount) };
 }
 
 /** Each file goes to the part that names it most precisely; a deeper part wins a tie. */

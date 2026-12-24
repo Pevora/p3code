@@ -192,6 +192,7 @@ export function MapCard({
   fullWidth,
   opening,
   open,
+  isTold,
   contents,
 }: {
   node: MapNode;
@@ -211,6 +212,8 @@ export function MapCard({
   opening: boolean;
   /** Nothing of the closed box shows anymore. */
   open: boolean;
+  /** Its inside starts with the summary, so the title goes without. */
+  isTold: boolean;
   /** The text of the file the node is in, once it has been read. */
   contents: string | undefined;
 }) {
@@ -361,7 +364,7 @@ export function MapCard({
             // The title is near its usual size by then.
             style={{ opacity: `calc(${share(0.6, 1)})` }}
           >
-            {node.summary !== "" ? (
+            {node.summary !== "" && !isTold ? (
               <span
                 dir="auto"
                 className="min-w-0 overflow-hidden pe-4 text-xs text-muted-foreground"

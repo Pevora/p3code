@@ -6,9 +6,12 @@ import {
   fileCount,
   findNode,
   fitRect,
+  isSameView,
   focusOf,
   followRect,
+  isInnermostPart,
   isInside,
+  isToldInWords,
   linkKey,
   linksInside,
   type MapCamera,
@@ -21,6 +24,7 @@ import {
   marksOf,
   neighboursOf,
   openFiles,
+  partHiding,
   partIdOf,
   pathTo,
   placeOf,
@@ -68,7 +72,9 @@ import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
+  BookOpenTextIcon,
   CheckIcon,
+  CodeIcon,
   MaximizeIcon,
   MinusIcon,
   PencilIcon,
@@ -114,6 +120,7 @@ import { useChatCanvas } from "../chat/ChatCanvasContext";
 import { DiffWorkerPoolProvider } from "../DiffWorkerPoolProvider";
 import { MapCanvas } from "./MapCanvas";
 import { MapCode, MapCodeEditor } from "./MapCode";
+import { MapExplanation } from "./MapExplanation";
 import { MapInspector, MapLinkInspector } from "./MapInspector";
 import { MapPlanBar } from "./MapPlanBar";
 import { MapSearch } from "./MapSearch";
@@ -235,6 +242,7 @@ function useChangedPaths(environmentId: EnvironmentId, cwd: string): ReadonlySet
 
 interface WriteInput {
   readonly partId?: string;
+  readonly explain?: boolean;
   readonly run?: { readonly threadId: ThreadId; readonly runId: RunId };
 }
 
@@ -440,9 +448,9 @@ function MapStart({ outline, bottomInset }: { outline: Outline; bottomInset: num
             ) : (
               (outline.failure ?? (
                 <T>
-                  An agent reads the project and draws its working parts and how they connect, from
-                  whole systems down to things like a retry timer. Then you can add, remove and
-                  reconnect them here.
+                  An agent reads the project, draws its working parts and how they connect, and
+                  explains how each one works, from whole systems down to things like a retry timer.
+                  Then you can add, remove and reconnect them here.
                 </T>
               ))
             )}
@@ -512,9 +520,15 @@ function LoadedMap({
   const tree = edit?.scene.tree ?? liveTree;
   const [opening] = useState(() => {
     const position = mapPositions.get(projectKey);
-    const scene: MapScene = { tree: liveTree, contents: new Map() };
-    return { camera: restoredCamera(position, scene), selected: position?.selected ?? null };
+    const scene: MapScene = { tree: liveTree, contents: new Map(), codeOf: null };
+    const focus = position === undefined ? null : findNode(scene, position.focus);
+    return {
+      camera: restoredCamera(position, scene),
+      selected: position?.selected ?? null,
+      codeOf: focus === null ? null : (partHiding(focus)?.id ?? null),
+    };
   });
+  const [codeOf, setCodeOf] = useState(opening.codeOf);
   const [selectedRef, setSelectedRef] = useState(opening.selected);
   const [linkRef, setLinkRef] = useState<LinkRef | null>(null);
   const [connectingRef, setConnectingRef] = useState<MapNodeRef | null>(null);
@@ -536,14 +550,14 @@ function LoadedMap({
   };
   const camera = flight.camera ?? fitRect(ROOT_RECT, viewport);
 
-  const paths = openFiles(tree, camera, viewport, canvas);
+  const paths = openFiles({ tree, codeOf }, camera, viewport, canvas);
   const { contents, unreadable, readOnly } = useMapFileContents({
     environmentId,
     cwd,
     paths,
     revision,
   });
-  const liveScene: MapScene = { tree, contents };
+  const liveScene: MapScene = { tree, contents, codeOf };
   const scene = edit?.scene ?? liveScene;
 
   // A map laid out again keeps what was on screen where it was.
@@ -558,6 +572,17 @@ function LoadedMap({
       if (from.x !== to.x || from.y !== to.y || from.width !== to.width) {
         flight.place(followRect(camera, from, to));
       }
+    }
+  }
+
+  // A box that fills the view keeps filling it when the panel beside the map opens or closes.
+  const [shownWidth, setShownWidth] = useState(viewport.width);
+  if (viewport.width !== shownWidth) {
+    setShownWidth(viewport.width);
+    const before = { ...viewport, width: shownWidth };
+    const filling = rectOf(scene, focusOf(scene, camera, before));
+    if (flight.camera !== null && isSameView(camera, fitRect(filling, before))) {
+      flight.place(fitRect(filling, viewport));
     }
   }
 
@@ -578,6 +603,8 @@ function LoadedMap({
   const changedIn = (node: MapNode) =>
     node.code === null ? (changes[node.lastFile + 1] ?? 0) - (changes[node.firstFile] ?? 0) : 0;
   const inspected = selected ?? (detailsDocked ? focus : null);
+  const isReading =
+    inspected !== null && inspected.id === focus.id && isToldInWords(scene, inspected);
   const inspectedThreads = useUnsettledThreads(
     environmentId,
     threads.within.get(inspected?.id ?? "") ?? NO_THREADS,
@@ -608,6 +635,7 @@ function LoadedMap({
   };
   const enter = (node: MapNode) => {
     if (edit !== null && !isInside(node, edit.node)) setEdit(null);
+    setCodeOf(partHiding(node)?.id ?? null);
     flight.fly(rectOf(scene, node), viewport);
   };
   const leave = () => {
@@ -623,6 +651,10 @@ function LoadedMap({
       setEdit(null);
       return true;
     }
+    if (focus.id === codeOf) {
+      setCodeOf(null);
+      return true;
+    }
     if (focus.parent === null) {
       if (selectedRef === null) return false;
       setSelectedRef(null);
@@ -631,6 +663,12 @@ function LoadedMap({
     setSelectedRef(refOf(focus));
     enter(focus.parent);
     return true;
+  };
+  /** Brings up the part's code, or one of the files it is in. */
+  const showCode = (part: MapNode, file: MapNode = part) => {
+    select(file);
+    enter(file);
+    setCodeOf(part.id);
   };
   const move = (
     change: (from: MapCamera) => MapCamera,
@@ -796,6 +834,7 @@ function LoadedMap({
     select(isAdded ? null : node);
     undoPick.current = () => setInChat(node, isAdded);
   };
+  const explain = (node: MapNode) => outline.write({ explain: true, partId: partIdOf(node) ?? "" });
   const openFile = (node: MapNode) => {
     if (node.path !== null) {
       onOpenFile?.(node.path, node.code === null ? undefined : node.code.start + 1);
@@ -809,6 +848,7 @@ function LoadedMap({
   const beginEdit = (node: MapNode) => {
     enter(node);
     setSelectedRef(refOf(node));
+    setCodeOf(codeOf);
     setEdit({ node, scene });
   };
 
@@ -921,6 +961,23 @@ function LoadedMap({
             onGrab={flight.grab}
             onRelease={(velocity, zoom) => flight.release(velocity, viewport, zoom)}
             renderLeaf={(node, height, isAtRest) => {
+              if (isToldInWords(scene, node)) {
+                return (
+                  <MapExplanation
+                    environmentId={environmentId}
+                    cwd={cwd}
+                    revision={revision}
+                    node={node}
+                    files={tree.files.slice(node.firstFile, node.lastFile + 1)}
+                    theme={theme}
+                    isAtRest={isAtRest}
+                    running={outline.running}
+                    onExplain={outline.canWrite ? explain : null}
+                    onOpenFile={onOpenFile}
+                    onEnterFile={(file) => showCode(node, file)}
+                  />
+                );
+              }
               if (node.path === null) {
                 return (
                   <div className="flex flex-1 items-center justify-center p-4 text-center text-xs text-balance text-muted-foreground">
@@ -966,6 +1023,19 @@ function LoadedMap({
                 </Button>
               ) : (
                 <>
+                  {isInnermostPart(node) && fileCount(node) > 0 ? (
+                    isToldInWords(scene, node) ? (
+                      <Button size="xs" variant="outline" onClick={() => showCode(node)}>
+                        <CodeIcon />
+                        <T>Show code</T>
+                      </Button>
+                    ) : (
+                      <Button size="xs" variant="outline" onClick={() => setCodeOf(null)}>
+                        <BookOpenTextIcon />
+                        <T>How it works</T>
+                      </Button>
+                    )
+                  ) : null}
                   {!plan.locked && edit === null && containerAt(scene, node) === node ? (
                     <Button size="xs" variant="outline" onClick={() => add(node, null)}>
                       <PlusIcon />
@@ -1021,7 +1091,7 @@ function LoadedMap({
                   }
                   onClose={() => setLinkRef(null)}
                 />
-              ) : inspected !== null ? (
+              ) : inspected !== null && (detailsDocked || !isReading) ? (
                 <MapInspector
                   key={inspected.id}
                   node={inspected}
@@ -1038,6 +1108,8 @@ function LoadedMap({
                   mark={marks.get(inspected.id)}
                   links={linksOf(scene, inspected, sketched)}
                   isEntered={inspected.id === focus.id}
+                  isTold={isReading}
+                  onExplain={outline.canWrite ? explain : null}
                   theme={theme}
                   locked={plan.locked}
                   splitting={outline.running}

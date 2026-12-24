@@ -1,12 +1,14 @@
-import type {
-  MapMark,
-  MapNode,
-  PlanEdit,
-  SketchedLink,
+import {
+  type MapMark,
+  type MapNode,
+  partIdOf,
+  type PlanEdit,
+  type SketchedLink,
 } from "@t3tools/client-runtime/codebase-map";
 import { T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowRightIcon,
+  BotIcon,
   CableIcon,
   EllipsisIcon,
   FileTextIcon,
@@ -229,6 +231,8 @@ export function MapInspector({
   links,
   theme,
   isEntered,
+  isTold,
+  onExplain,
   locked,
   splitting,
   onEnter,
@@ -254,6 +258,9 @@ export function MapInspector({
   };
   /** The view is at this node already. */
   isEntered: boolean;
+  /** The map itself says how it works at the moment. */
+  isTold: boolean;
+  onExplain: ((node: MapNode) => void) | null;
   theme: "light" | "dark";
   locked: boolean;
   splitting: boolean;
@@ -309,6 +316,16 @@ export function MapInspector({
       label: gt`Open file`,
       onClick: () => onOpenFile(node),
     },
+    onExplain !== null &&
+      !isTold &&
+      node.howItWorks.length === 0 &&
+      partIdOf(node) !== null && {
+        key: "explain",
+        icon: <BotIcon />,
+        label: gt`Explain how it works`,
+        disabled: splitting,
+        onClick: () => onExplain(node),
+      },
     onSplit !== null && {
       key: "split",
       icon: <SplitIcon />,
@@ -347,6 +364,7 @@ export function MapInspector({
     links.usedBy.length === 0 &&
     !isPlanned &&
     node.path === null &&
+    node.howItWorks.length === 0 &&
     mark?.move == null
   ) {
     return null;
@@ -404,6 +422,22 @@ export function MapInspector({
           </div>
         ) : null}
       </div>
+      {!isTold && node.howItWorks.length > 0 ? (
+        <section className="flex min-w-0 flex-col gap-2 px-4.5 pb-2">
+          <h3 className="pt-1 text-2xs font-medium text-muted-foreground">
+            <T>How it works</T>
+          </h3>
+          {node.howItWorks.map(({ text }) => (
+            <p
+              key={text}
+              dir="auto"
+              className="text-xs leading-relaxed text-pretty text-foreground/80"
+            >
+              {text}
+            </p>
+          ))}
+        </section>
+      ) : null}
       {threads}
       <NodeList
         title={gt`Uses`}

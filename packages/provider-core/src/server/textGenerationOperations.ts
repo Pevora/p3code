@@ -10,6 +10,8 @@ import type { ProviderTextGeneration } from "./textGeneration.ts";
 import {
   buildBranchNamePrompt,
   buildCodebaseMapPrompt,
+  buildCodebaseMapUpdatePrompt,
+  buildMapExplanationPrompt,
   buildCommitMessagePrompt,
   buildMessageTargetPrompt,
   buildPrContentPrompt,
@@ -254,13 +256,39 @@ export function fromRunner(
   const generateCodebaseMap: ProviderTextGeneration["generateCodebaseMap"] = Effect.fn(
     `${name}.generateCodebaseMap`,
   )(function* (input) {
-    return yield* run({
+    const { task } = input;
+    const request = {
       operation: "generateCodebaseMap",
       cwd: input.cwd,
       modelSelection: input.modelSelection,
       investigate: { timeoutMs: INVESTIGATION_TIMEOUT_MS, projectCwd: input.projectCwd },
-      ...buildCodebaseMapPrompt(input),
+    } as const;
+    if (task.type === "update") {
+      const updated = yield* run({
+        ...request,
+        ...buildCodebaseMapUpdatePrompt({ ...input, task }),
+      });
+      return { ...updated, explanations: [] };
+    }
+    if (task.type !== "explain") {
+      const drawn = yield* run({ ...request, ...buildCodebaseMapPrompt({ ...input, task }) });
+      return { ...drawn, outdatedExplanations: [], explanations: [] };
+    }
+    const { prompt, outputSchema, explanationsIn } = buildMapExplanationPrompt({
+      projectTitle: input.projectTitle,
+      task,
     });
+    const answer = yield* run({ ...request, prompt, outputSchema });
+    return {
+      name: "",
+      summary: "",
+      parts: [],
+      connections: [],
+      removedParts: [],
+      removedConnections: [],
+      outdatedExplanations: [],
+      explanations: explanationsIn(answer),
+    };
   });
 
   const generateMessageTarget: ProviderTextGeneration["generateMessageTarget"] = Effect.fn(

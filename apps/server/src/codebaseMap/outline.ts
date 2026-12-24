@@ -1,4 +1,4 @@
-import type { CodebaseMapConnection, CodebaseMapPart } from "@t3tools/contracts";
+import type { CodebaseMapConnection, CodebaseMapPart, CodebaseMapStep } from "@t3tools/contracts";
 import type {
   CodebaseMapDraft,
   CodebaseMapGenerationResult,
@@ -6,6 +6,7 @@ import type {
 } from "@t3tools/provider-core/server/textGeneration";
 import { claimFiles, pathMatcher } from "@t3tools/shared/codebaseMap";
 import * as Effect from "effect/Effect";
+import * as SynchronizedRef from "effect/SynchronizedRef";
 
 import { IMPORT_SEARCHES } from "./importLinks.ts";
 
@@ -19,6 +20,11 @@ const MAX_SPLITS = 8;
 const CROWDED_FILES = 12;
 /** A file the model twice leaves in the same place belongs to no part, such as generated code. */
 const MAX_ASKS_PER_FILE = 2;
+/** Each needs its files read, so with more of them the last ones get a sentence at best. */
+const EXPLAINED_AT_ONCE = 6;
+const MAX_ASKS_PER_PART = 4;
+const MOST_STEPS = 8;
+const MOST_SNIPPET_LINES = 14;
 
 /** In a folder whose name starts with a dot, such as an editor's settings or vendored copies. */
 const inHiddenFolder = (path: string) => /(?:^|\/)\.[^/]+\//.test(path);
@@ -111,6 +117,25 @@ const cleanPath = (path: string) =>
     .replace(/^(?:\.?\/)+/, "")
     .replace(/\/(?:\*\*?)?(?:\/\*)?$/, "");
 
+const normalizeSteps = (steps: ReadonlyArray<CodebaseMapStep>): ReadonlyArray<CodebaseMapStep> =>
+  steps
+    .flatMap(({ text, snippet }) => {
+      if (text.trim() === "") return [];
+      const path = snippet === null ? "" : cleanPath(snippet.path);
+      const firstLine = snippet?.firstLine.trim().split("\n")[0]?.trim() ?? "";
+      const lineCount = Math.round(snippet?.lineCount ?? 0);
+      const isWhole = path !== "" && firstLine !== "" && lineCount > 0;
+      return [
+        {
+          text: text.trim(),
+          snippet: isWhole
+            ? { path, firstLine, lineCount: Math.min(lineCount, MOST_SNIPPET_LINES) }
+            : null,
+        },
+      ];
+    })
+    .slice(0, MOST_STEPS);
+
 /** Keeps what fits together: unique ids, parents that exist, no cycles, and connections that lead somewhere. */
 function normalizeOutline(draft: CodebaseMapDraft): CodebaseMapDraft {
   const parts = new Map<string, CodebaseMapPart>();
@@ -127,6 +152,7 @@ function normalizeOutline(draft: CodebaseMapDraft): CodebaseMapDraft {
       paths: [...new Set(part.paths.map(cleanPath))].filter(
         (path) => path !== "" && !path.split("/").includes(".."),
       ),
+      howItWorks: normalizeSteps(part.howItWorks),
     });
   }
   const ancestorsOf = (id: string) => {
@@ -178,6 +204,24 @@ function descendantsOf(parts: ReadonlyArray<CodebaseMapPart>, partId: string): R
   return found;
 }
 
+/** The parts a change to these files is about, with those around them, as far as they are explained. */
+export function touchedParts(
+  parts: ReadonlyArray<CodebaseMapPart>,
+  files: ReadonlyArray<string>,
+): ReadonlyArray<CodebaseMapPart> {
+  const byId = new Map(parts.map((part) => [part.id, part]));
+  const shown = new Set(files);
+  const touched = new Set(
+    parts.flatMap(({ id, howItWorks }) =>
+      howItWorks.some(({ snippet }) => snippet !== null && shown.has(snippet.path)) ? [id] : [],
+    ),
+  );
+  for (const owner of claimFiles(parts, files).keys()) {
+    for (let at = owner; at !== null; at = byId.get(at)?.parentId ?? null) touched.add(at);
+  }
+  return parts.filter(({ id, howItWorks }) => touched.has(id) && howItWorks.length > 0);
+}
+
 /** Which of the files no innermost part owns. */
 export function unownedFiles(
   parts: ReadonlyArray<CodebaseMapPart>,
@@ -226,10 +270,21 @@ function withoutInventions(
   const isThere = pathMatcher([...files, ...unmergedFiles]);
   const changed = new Set(changedFiles);
   const known = new Set(
-    task.type === "draw" ? [] : task.outline.parts.flatMap(({ paths }) => paths),
+    task.type === "draw"
+      ? []
+      : task.outline.parts.flatMap(({ paths, howItWorks }) => [
+          ...paths,
+          ...howItWorks.flatMap(({ snippet }) => snippet?.path ?? []),
+        ]),
   );
   const exists = (path: string) => isThere(path) || (known.has(path) && !changed.has(path));
-  let parts = draft.parts.map((part) => ({ ...part, paths: part.paths.filter(exists) }));
+  let parts = draft.parts.map((part) => ({
+    ...part,
+    paths: part.paths.filter(exists),
+    howItWorks: part.howItWorks.map((step) =>
+      step.snippet === null || exists(step.snippet.path) ? step : { ...step, snippet: null },
+    ),
+  }));
   for (;;) {
     const parents = new Set(parts.map(({ parentId }) => parentId));
     const real = parts.filter(
@@ -253,15 +308,51 @@ export const applyGenerated = (
   project: MappedProject,
 ): CodebaseMapDraft => withoutInventions(mergeGenerated(generated, task, project), task, project);
 
+const unexplained = (part: CodebaseMapGenerationResult["parts"][number]): CodebaseMapPart => ({
+  ...part,
+  howItWorks: [],
+});
+
+function withExplanations(
+  draft: CodebaseMapDraft,
+  { explanations }: Pick<CodebaseMapGenerationResult, "explanations">,
+): CodebaseMapDraft {
+  const stepsOf = new Map(
+    explanations.flatMap(({ id, steps }) => {
+      const howItWorks = normalizeSteps(steps);
+      return howItWorks.length === 0 ? [] : [[id.trim(), howItWorks] as const];
+    }),
+  );
+  return {
+    ...draft,
+    parts: draft.parts.map((part) => ({
+      ...part,
+      howItWorks: stepsOf.get(part.id) ?? part.howItWorks,
+    })),
+  };
+}
+
 function mergeGenerated(
   generated: CodebaseMapGenerationResult,
   task: CodebaseMapTask,
   project: MappedProject,
 ): CodebaseMapDraft {
   if (task.type === "draw") {
-    return normalizeOutline({ ...generated, name: generated.name.trim() || project.title });
+    return normalizeOutline({
+      ...generated,
+      name: generated.name.trim() || project.title,
+      parts: generated.parts.map(unexplained),
+    });
   }
   const { outline } = task;
+  if (task.type === "explain") {
+    const asked = new Set(task.parts.map(({ id }) => id));
+    return normalizeOutline(
+      withExplanations(outline, {
+        explanations: generated.explanations.filter(({ id }) => asked.has(id.trim())),
+      }),
+    );
+  }
   if (task.type === "complete") {
     const known = new Map(outline.parts.map((part) => [part.id, part]));
     for (const part of generated.parts) {
@@ -269,7 +360,9 @@ function mergeGenerated(
       const existing = known.get(id);
       known.set(
         id,
-        existing === undefined ? part : { ...existing, paths: [...existing.paths, ...part.paths] },
+        existing === undefined
+          ? unexplained(part)
+          : { ...existing, paths: [...existing.paths, ...part.paths] },
       );
     }
     return normalizeOutline({
@@ -289,7 +382,7 @@ function mergeGenerated(
       parts: [
         ...outline.parts.filter((part) => !replaced.has(part.id)),
         ...generated.parts.map((part) => ({
-          ...part,
+          ...unexplained(part),
           id: idOf(part.id),
           parentId:
             part.parentId !== null && added.has(part.parentId.trim())
@@ -322,7 +415,12 @@ function mergeGenerated(
   );
   for (const part of generated.parts) {
     const id = part.id.trim();
-    parts.set(id, { ...part, paths: [...part.paths, ...unmergedPaths(parts.get(id))] });
+    const existing = parts.get(id);
+    parts.set(id, {
+      ...part,
+      paths: [...part.paths, ...unmergedPaths(existing)],
+      howItWorks: existing?.howItWorks ?? [],
+    });
   }
   const connections = new Map(
     outline.connections.map((connection) => [connectionKey(connection), connection] as const),
@@ -331,10 +429,11 @@ function mergeGenerated(
   for (const connection of generated.connections) {
     connections.set(connectionKey(connection), connection);
   }
+  const outdated = new Set(generated.outdatedExplanations.map((id) => id.trim()));
   return normalizeOutline({
     name: outline.name,
     summary: outline.summary,
-    parts: [...parts.values()],
+    parts: [...parts.values()].map((part) => (outdated.has(part.id) ? unexplained(part) : part)),
     connections: [...connections.values()],
   });
 }
@@ -373,7 +472,7 @@ function gapsIn(parts: ReadonlyArray<CodebaseMapPart>, files: ReadonlyArray<stri
  */
 export const writeDraft = Effect.fn("CodebaseMap.writeDraft")(function* <E, R>(
   generate: (task: CodebaseMapTask) => Effect.Effect<CodebaseMapGenerationResult, E, R>,
-  task: CodebaseMapTask,
+  task: Exclude<CodebaseMapTask, { readonly type: "explain" }>,
   project: MappedProject,
 ) {
   let draft = applyGenerated(yield* generate(task), task, project);
@@ -431,4 +530,56 @@ export const writeDraft = Effect.fn("CodebaseMap.writeDraft")(function* <E, R>(
     }
   }
   return draft;
+});
+
+/**
+ * Has the model explain the parts, a few at a time, and asks again about those it left empty. Each
+ * answer is passed on as it comes, since all of them take minutes. Fails only when nothing could be
+ * explained.
+ */
+export const writeExplanations = Effect.fn("CodebaseMap.writeExplanations")(function* <
+  E,
+  R,
+  E2,
+  R2,
+>(
+  generate: (task: CodebaseMapTask) => Effect.Effect<CodebaseMapGenerationResult, E, R>,
+  draft: CodebaseMapDraft,
+  parts: ReadonlyArray<CodebaseMapPart>,
+  project: MappedProject,
+  onExplained: (draft: CodebaseMapDraft) => Effect.Effect<void, E2, R2>,
+) {
+  const latest = yield* SynchronizedRef.make(draft);
+  let left = parts;
+  for (let ask = 0; ask < MAX_ASKS_PER_PART && left.length > 0; ask += 1) {
+    const batches = Array.from({ length: Math.ceil(left.length / EXPLAINED_AT_ONCE) }, (_, index) =>
+      left.slice(index * EXPLAINED_AT_ONCE, (index + 1) * EXPLAINED_AT_ONCE),
+    );
+    const [, failures] = yield* Effect.partition(
+      batches,
+      Effect.fnUntraced(function* (batch) {
+        const task = { type: "explain", parts: batch, outline: draft } as const;
+        const generated = yield* generate(task);
+        yield* SynchronizedRef.updateEffect(latest, (current) => {
+          const next = applyGenerated(generated, { ...task, outline: current }, project);
+          return onExplained(next).pipe(Effect.as(next));
+        });
+      }),
+      { concurrency: 3 },
+    );
+    const [failure] = failures;
+    if (failure !== undefined) {
+      if (ask === 0 && failures.length === batches.length) return yield* Effect.fail(failure);
+      yield* Effect.logWarning("Some of the codebase map could not be explained", { failure });
+      // Another try would most likely fail the same way.
+      break;
+    }
+    const explained = new Set(
+      (yield* SynchronizedRef.get(latest)).parts.flatMap(({ id, howItWorks }) =>
+        howItWorks.length > 0 ? [id] : [],
+      ),
+    );
+    left = left.filter(({ id }) => !explained.has(id));
+  }
+  return yield* SynchronizedRef.get(latest);
 });
